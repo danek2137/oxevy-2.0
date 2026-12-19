@@ -23,8 +23,15 @@ public class MixinClientPlayerEntity {
         EVENT_BUS.post(new UpdateWalkingPlayerEvent(Stage.PRE));
     }
 
+    //? if >= 26.3 {
+    /*@Inject(method = "sendChanges", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;sendPosition()V", shift = At.Shift.AFTER))
+    private void tickHook3(CallbackInfo ci) {
+        EVENT_BUS.post(new UpdateWalkingPlayerEvent(Stage.POST));
+    }
+    *///?} else {
     @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;sendPosition()V", shift = At.Shift.AFTER))
     private void tickHook3(CallbackInfo ci) {
         EVENT_BUS.post(new UpdateWalkingPlayerEvent(Stage.POST));
     }
+    //?}
 }

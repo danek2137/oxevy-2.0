@@ -60,6 +60,15 @@ public class DiscordRpcManager {
         }
     }
 
+    public static void updatePresenceRaw(String activityJson) {
+        if (!enabled) return;
+        try {
+            NativeDiscordRpc.updatePresenceJson(activityJson);
+        } catch (Throwable t) {
+            LOG.debug("Discord RPC raw update failed", t);
+        }
+    }
+
     public static void shutdown() {
         if (!enabled) return;
         try {

@@ -10,7 +10,12 @@ import me.alpha432.oxevy.util.render.NametagUtils;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+//? if >= 26.3 {
+/*import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+*///?} else {
 import net.minecraft.world.entity.EntityType;
+//?}
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -177,6 +182,18 @@ public class ESPModule extends Module {
                 baseColor = playersColor.getValue();
             }
         } else {
+            //? if >= 26.3 {
+            /*EntityType<?> type = entity.getType();
+            if (type == EntityTypes.COW || type == EntityTypes.PIG || type == EntityTypes.SHEEP ||
+                    type == EntityTypes.CHICKEN || type == EntityTypes.HORSE) {
+                baseColor = animalsColor.getValue();
+            } else if (type == EntityTypes.ZOMBIE || type == EntityTypes.SKELETON ||
+                    type == EntityTypes.CREEPER || type == EntityTypes.SPIDER) {
+                baseColor = monstersColor.getValue();
+            } else {
+                baseColor = miscColor.getValue();
+            }
+            *///?} else {
             EntityType<?> type = entity.getType();
             if (type == EntityType.COW || type == EntityType.PIG || type == EntityType.SHEEP ||
                     type == EntityType.CHICKEN || type == EntityType.HORSE) {
@@ -187,6 +204,7 @@ public class ESPModule extends Module {
             } else {
                 baseColor = miscColor.getValue();
             }
+            //?}
         }
 
         return new Color(baseColor.getRed(), baseColor.getGreen(), baseColor.getBlue(),

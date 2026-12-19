@@ -5,6 +5,7 @@ import me.alpha432.oxevy.event.impl.render.Render3DEvent;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
 import me.alpha432.oxevy.util.MathUtil;
+import me.alpha432.oxevy.util.SwingUtil;
 import me.alpha432.oxevy.util.render.gl.TargetCircleRenderer;
 import me.alpha432.oxevy.util.render.gl.TargetVisualRenderer;
 import net.minecraft.world.InteractionHand;
@@ -153,7 +154,7 @@ public class KomarModule extends Module {
 
     private void attack(Player target) {
         mc.gameMode.attack(mc.player, target);
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        SwingUtil.swingMainHand();
         Oxevy.targetManager.recordHit(target);
         lastAttackTime = System.currentTimeMillis();
     }

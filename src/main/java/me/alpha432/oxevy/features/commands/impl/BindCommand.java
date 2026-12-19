@@ -1,5 +1,6 @@
 package me.alpha432.oxevy.features.commands.impl;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import me.alpha432.oxevy.event.impl.input.KeyInputEvent;
 import me.alpha432.oxevy.event.system.Subscribe;
@@ -11,8 +12,6 @@ import me.alpha432.oxevy.util.KeyboardUtil;
 
 import static me.alpha432.oxevy.features.commands.argument.ModuleArgumentType.getModule;
 import static me.alpha432.oxevy.features.commands.argument.ModuleArgumentType.module;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_UNKNOWN;
 
 public class BindCommand extends Command {
     private Module module;
@@ -34,11 +33,11 @@ public class BindCommand extends Command {
 
     @Subscribe
     public void onKey(final KeyInputEvent event) {
-        if (nullCheck() || module == null || event.getKey() == GLFW_KEY_UNKNOWN) {
+        if (nullCheck() || module == null || event.getKey() == -1) {
             return;
         }
 
-        if (event.getKey() == GLFW_KEY_ESCAPE) {
+        if (event.getKey() == InputConstants.KEY_ESCAPE) {
             module = null;
             sendMessage("Operation canceled.");
             return;

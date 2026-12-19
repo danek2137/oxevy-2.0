@@ -28,7 +28,9 @@ public class ZoomModule extends Module {
     @Override
     public void onDisable() {
         mc.options.fov().set((int) preFov);
+        //? if < 26.3 {
         if (mc.levelRenderer != null) mc.levelRenderer.allChanged();
+        //?}
     }
 
     @Subscribe

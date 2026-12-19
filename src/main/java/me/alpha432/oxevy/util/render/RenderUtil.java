@@ -9,7 +9,12 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if >= 26.3
+//import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
@@ -44,6 +49,30 @@ public class RenderUtil implements Util {
     private static long lastCameraUpdateNanos = 0;
     private static final long CAMERA_CACHE_NS = 16_000_000L; // ~60fps
 
+    //? if >= 26.3 {
+    /*
+    // PolyCompose opens this field via a class tweaker; reflect to stay independent of it.
+    private static final java.lang.reflect.Field GUI_STATE_FIELD = guiStateField();
+
+    private static java.lang.reflect.Field guiStateField() {
+        try {
+            java.lang.reflect.Field field = GuiGraphicsExtractor.class.getDeclaredField("guiRenderState");
+            field.setAccessible(true);
+            return field;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static GuiRenderState guiState(GuiGraphicsExtractor context) {
+        try {
+            return GUI_STATE_FIELD == null ? null : (GuiRenderState) GUI_STATE_FIELD.get(context);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+    *///?}
+
     /**
      * Get cached camera position (updated once per frame).
      * Avoids repeated calls to getMainCamera().position()
@@ -52,9 +81,15 @@ public class RenderUtil implements Util {
         long now = System.nanoTime();
         if (now - lastCameraUpdateNanos > CAMERA_CACHE_NS) {
             Minecraft mc = Minecraft.getInstance();
+            //? if >= 26.3 {
+            /*if (mc.gameRenderer != null && mc.gameRenderer.mainCamera() != null) {
+                cachedCameraPos = mc.gameRenderer.mainCamera().position();
+            }
+            *///?} else {
             if (mc.gameRenderer != null && mc.gameRenderer.getMainCamera() != null) {
                 cachedCameraPos = mc.gameRenderer.getMainCamera().position();
             }
+            //?}
             lastCameraUpdateNanos = now;
         }
         return cachedCameraPos;
@@ -68,9 +103,18 @@ public class RenderUtil implements Util {
     }
     public static Vec3 getTracerOrigin() {
         Minecraft mc = Minecraft.getInstance();
+        //? if >= 26.3 {
+        /*if (mc.gameRenderer == null || mc.gameRenderer.mainCamera() == null) {
+            return Vec3.ZERO;
+        }
+        *///?} else {
         if (mc.gameRenderer == null || mc.gameRenderer.getMainCamera() == null) {
             return Vec3.ZERO;
         }
+        //?}
+        //? if >= 26.3
+        /*Camera camera = mc.gameRenderer.mainCamera();*/
+        //? if < 26.3
         Camera camera = mc.gameRenderer.getMainCamera();
         Vec3 pos = camera.position();
         
@@ -182,6 +226,7 @@ public class RenderUtil implements Util {
         rectFilled(matrices, x, y1 + width, x + width, y2, color);
     }
 
+    //? if < 26.3 {
     public static void rectFilled(PoseStack stack, float x1, float y1, float x2, float y2, int color) {
         float minX = Math.min(x1, x2);
         float maxX = Math.max(x1, x2);
@@ -204,11 +249,17 @@ public class RenderUtil implements Util {
         
         Layers.quads().draw(bufferBuilder.buildOrThrow());
     }
+    //?} else {
+    /*
+    public static void rectFilled(PoseStack stack, float x1, float y1, float x2, float y2, int color) {
+    }
+    *///?}
 
     public static void drawBoxFilled(PoseStack stack, AABB box, Color c) {
         drawBoxFilled(stack, box, c.getRGB());
     }
 
+    //? if < 26.3 {
     public static void rect(GuiGraphics context, float x1, float y1, float x2, float y2, int color) {
         int ix1 = Math.round(x1);
         int iy1 = Math.round(y1);
@@ -228,7 +279,30 @@ public class RenderUtil implements Util {
     public static void roundRect(GuiGraphics context, float x, float y, float w, float h, float radius, int color) {
         roundRect(context, x, y, w, h, radius, radius, radius, radius, color);
     }
+    //?} else {
+    /*
+    public static void rect(GuiGraphicsExtractor context, float x1, float y1, float x2, float y2, int color) {
+        int ix1 = Math.round(x1);
+        int iy1 = Math.round(y1);
+        int ix2 = Math.round(x2);
+        int iy2 = Math.round(y2);
+        context.fill(ix1, iy1, ix2, iy2, color);
+    }
 
+    public static void rect(GuiGraphicsExtractor context, float x1, float y1, float x2, float y2, int color, float width) {
+        int w = Math.max(1, Math.round(width));
+        context.fill(Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y1) + w, color);
+        context.fill(Math.round(x2) - w, Math.round(y1), Math.round(x2), Math.round(y2), color);
+        context.fill(Math.round(x1), Math.round(y2) - w, Math.round(x2), Math.round(y2), color);
+        context.fill(Math.round(x1), Math.round(y1), Math.round(x1) + w, Math.round(y2), color);
+    }
+
+    public static void roundRect(GuiGraphicsExtractor context, float x, float y, float w, float h, float radius, int color) {
+        roundRect(context, x, y, w, h, radius, radius, radius, radius, color);
+    }
+    *///?}
+
+    //? if < 26.3 {
     public static void roundRect(GuiGraphics context, float x, float y, float w, float h,
             float tl, float tr, float br, float bl, int color) {
         if (w <= 0 || h <= 0) return;
@@ -238,18 +312,42 @@ public class RenderUtil implements Util {
                 context.scissorStack.peek()
         ));
     }
+    //?} else {
+    /*
+    public static void roundRect(GuiGraphicsExtractor context, float x, float y, float w, float h,
+            float tl, float tr, float br, float bl, int color) {
+        if (w <= 0 || h <= 0) return;
+        GuiRenderState state = guiState(context);
+        if (state == null) return;
+        state.addGuiElement(new RoundedRectRenderState(
+                RenderPipelines.GUI, TextureSetup.noTexture(), new Matrix3x2f(context.pose()),
+                x, y, w, h, tl, tr, br, bl, color,
+                null
+        ));
+    }
+    *///?}
 
     /**
      * rounded card with a visible 1px framing ring. Translucent fills on their
      * own vanish against dark scenes, so a faint outer ring keeps the surface's
      * silhouette legible everywhere (HUD cards, popups, gauges).
      */
+    //? if < 26.3 {
     public static void outlinedRoundRect(GuiGraphics context, float x, float y, float w, float h,
             float radius, int fillColor, int ringColor) {
         roundRect(context, x - 1.0f, y - 1.0f, w + 2.0f, h + 2.0f, radius + 1.0f, ringColor);
         roundRect(context, x, y, w, h, radius, fillColor);
     }
+    //?} else {
+    /*
+    public static void outlinedRoundRect(GuiGraphicsExtractor context, float x, float y, float w, float h,
+            float radius, int fillColor, int ringColor) {
+        roundRect(context, x - 1.0f, y - 1.0f, w + 2.0f, h + 2.0f, radius + 1.0f, ringColor);
+        roundRect(context, x, y, w, h, radius, fillColor);
+    }
+    *///?}
 
+    //? if < 26.3 {
     public static void horizontalGradient(GuiGraphics context, float x1, float y1, float x2, float y2, Color left, Color right) {
         int ix1 = Math.round(x1);
         int iy1 = Math.round(y1);
@@ -271,7 +369,32 @@ public class RenderUtil implements Util {
         int b = bottom.getRGB();
         gradient(context, ix1, iy1, ix2, iy2, t, b, b, t);
     }
+    //?} else {
+    /*
+    public static void horizontalGradient(GuiGraphicsExtractor context, float x1, float y1, float x2, float y2, Color left, Color right) {
+        int ix1 = Math.round(x1);
+        int iy1 = Math.round(y1);
+        int ix2 = Math.round(x2);
+        int iy2 = Math.round(y2);
 
+        int l = left.getRGB();
+        int r = right.getRGB();
+        gradient(context, ix1, iy1, ix2, iy2, l, l, r, r);
+    }
+
+    public static void verticalGradient(GuiGraphicsExtractor context, float x1, float y1, float x2, float y2, Color top, Color bottom) {
+        int ix1 = Math.round(x1);
+        int iy1 = Math.round(y1);
+        int ix2 = Math.round(x2);
+        int iy2 = Math.round(y2);
+
+        int t = top.getRGB();
+        int b = bottom.getRGB();
+        gradient(context, ix1, iy1, ix2, iy2, t, b, b, t);
+    }
+    *///?}
+
+    //? if < 26.3 {
     public static void gradient(GuiGraphics graphics,
                                 int x1, int y1, int x2, int y2,
                                 int topLeft, int bottomLeft, int bottomRight, int topRight) {
@@ -282,6 +405,21 @@ public class RenderUtil implements Util {
                 graphics.scissorStack.peek()
         ));
     }
+    //?} else {
+    /*
+    public static void gradient(GuiGraphicsExtractor graphics,
+                                int x1, int y1, int x2, int y2,
+                                int topLeft, int bottomLeft, int bottomRight, int topRight) {
+        GuiRenderState state = guiState(graphics);
+        if (state == null) return;
+        state.addGuiElement(new RectRenderState(
+                RenderPipelines.GUI, TextureSetup.noTexture(), new Matrix3x2f(graphics.pose()),
+                x1, y1, x2, y2,
+                topLeft, bottomLeft, bottomRight, topRight,
+                null
+        ));
+    }
+    *///?}
 
     public static void rect(PoseStack stack, float x1, float y1, float x2, float y2, int color) {
         rectFilled(stack, x1, y1, x2, y2, color);
@@ -306,6 +444,7 @@ public class RenderUtil implements Util {
         drawBox(stack, box, c.getRGB(), lineWidth, throughWalls);
     }
 
+    //? if < 26.3 {
     public static void drawBox(PoseStack stack, AABB box, int color, float lineWidth, boolean throughWalls) {
         BufferBuilder bufferBuilder = Tesselator.getInstance()
                 .begin(VertexFormat.Mode.LINES, DefaultVertexFormat.POSITION_COLOR_LINE_WIDTH);
@@ -313,6 +452,15 @@ public class RenderUtil implements Util {
 
         (throughWalls ? Layers.lines() : Layers.linesDepth()).draw(bufferBuilder.buildOrThrow());
     }
+    //?} elif >= 26.3 {
+    /*
+    public static void drawBox(PoseStack stack, AABB box, int color, float lineWidth, boolean throughWalls) {
+        if (box == null) return;
+        net.minecraft.gizmos.GizmoStyle style = net.minecraft.gizmos.GizmoStyle.stroke(color, lineWidth);
+        net.minecraft.gizmos.GizmoProperties props = net.minecraft.gizmos.Gizmos.cuboid(box, style);
+        if (throughWalls) props.setAlwaysOnTop();
+    }
+    *///?}
 
     /** Writes a box's twelve edges, camera relative, into {@code bufferBuilder}. */
     private static void writeBoxOutline(BufferBuilder bufferBuilder, PoseStack.Pose pose, AABB box, Vec3 camera, int color, float lineWidth) {
@@ -357,6 +505,7 @@ public class RenderUtil implements Util {
      * Draws every box into a single buffer, so a list costs one draw call instead of
      * one per box. Geometry and ordering match calling {@link #drawBox} box by box.
      */
+    //? if < 26.3 {
     public static void drawOutlinedBoxes(PoseStack stack, List<AABB> boxes, int color, boolean throughWalls, float lineWidth) {
         if (boxes.isEmpty()) return;
 
@@ -371,6 +520,18 @@ public class RenderUtil implements Util {
 
         (throughWalls ? Layers.lines() : Layers.linesDepth()).draw(bufferBuilder.buildOrThrow());
     }
+    //?} elif >= 26.3 {
+    /*
+    public static void drawOutlinedBoxes(PoseStack stack, List<AABB> boxes, int color, boolean throughWalls, float lineWidth) {
+        if (boxes == null || boxes.isEmpty()) return;
+        int argb = color;
+        net.minecraft.gizmos.GizmoStyle style = net.minecraft.gizmos.GizmoStyle.stroke(argb, lineWidth);
+        for (AABB box : boxes) {
+            net.minecraft.gizmos.GizmoProperties props = net.minecraft.gizmos.Gizmos.cuboid(box, style);
+            if (throughWalls) props.setAlwaysOnTop();
+        }
+    }
+    *///?}
 
     /**
      * Fills every box in one buffer, so a list costs one draw call instead of one per box.
@@ -378,6 +539,7 @@ public class RenderUtil implements Util {
      * {@code throughWalls} says; the flag is kept so call sites read the same as the
      * outline variants.
      */
+    //? if < 26.3 {
     public static void drawSolidBoxes(PoseStack stack, List<AABB> boxes, int color, boolean throughWalls) {
         if (boxes.isEmpty()) return;
 
@@ -392,7 +554,19 @@ public class RenderUtil implements Util {
 
         Layers.quads().draw(bufferBuilder.buildOrThrow());
     }
+    //?} elif >= 26.3 {
+    /*
+    public static void drawSolidBoxes(PoseStack stack, List<AABB> boxes, int color, boolean throughWalls) {
+        if (boxes == null || boxes.isEmpty()) return;
+        net.minecraft.gizmos.GizmoStyle style = net.minecraft.gizmos.GizmoStyle.fill(color);
+        for (AABB box : boxes) {
+            net.minecraft.gizmos.GizmoProperties props = net.minecraft.gizmos.Gizmos.cuboid(box, style);
+            if (throughWalls) props.setAlwaysOnTop();
+        }
+    }
+    *///?}
 
+    //? if < 26.3 {
     public static void drawBoxFilled(PoseStack stack, AABB box, int color) {
         BufferBuilder bufferBuilder = Tesselator.getInstance()
                 .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
@@ -400,6 +574,15 @@ public class RenderUtil implements Util {
 
         Layers.quads().draw(bufferBuilder.buildOrThrow());
     }
+    //?} elif >= 26.3 {
+    /*
+    public static void drawBoxFilled(PoseStack stack, AABB box, int color) {
+        if (box == null) return;
+        net.minecraft.gizmos.GizmoStyle style = net.minecraft.gizmos.GizmoStyle.fill(color);
+        net.minecraft.gizmos.GizmoProperties props = net.minecraft.gizmos.Gizmos.cuboid(box, style);
+        props.setAlwaysOnTop();
+    }
+    *///?}
 
     /** Writes a box's six faces, camera relative, into {@code bufferBuilder}. */
     private static void writeBoxFill(BufferBuilder bufferBuilder, PoseStack.Pose pose, AABB box, Vec3 camera, int color) {
@@ -441,6 +624,7 @@ public class RenderUtil implements Util {
         bufferBuilder.addVertex(pose, minX, maxY, minZ).setColor(color);
     }
 
+    //? if < 26.3 {
     public static void drawLine(PoseStack stack, Vec3 start, Vec3 end, Color color, float width, boolean throughWalls) {
         Vec3 camera = getCameraPos();
         float x1 = (float) (start.x - camera.x);
@@ -460,7 +644,16 @@ public class RenderUtil implements Util {
 
         (throughWalls ? Layers.lines() : Layers.linesDepth()).draw(bufferBuilder.buildOrThrow());
     }
+    //?} elif >= 26.3 {
+    /*
+    public static void drawLine(PoseStack stack, Vec3 start, Vec3 end, Color color, float width, boolean throughWalls) {
+        if (start == null || end == null) return;
+        net.minecraft.gizmos.GizmoProperties props = net.minecraft.gizmos.Gizmos.line(start, end, color.getRGB(), width);
+        if (throughWalls) props.setAlwaysOnTop();
+    }
+    *///?}
 
+    //? if < 26.3 {
     public static void drawSoupCircle(PoseStack stack, LivingEntity target, float delta, float animation, int color, boolean throughWalls) {
         Vec3 camera = getCameraPos();
         Vec3 targetPos = new Vec3(
@@ -512,11 +705,23 @@ public class RenderUtil implements Util {
 
         (throughWalls ? Layers.lines() : Layers.linesDepth()).draw(bufferBuilder.buildOrThrow());
     }
+    //?} elif >= 26.3 {
+    /*
+    // shortcut: soup circle approximated as a gizmo circle around the target; upgrade if the particle look matters.
+    public static void drawSoupCircle(PoseStack stack, LivingEntity target, float delta, float animation, int color, boolean throughWalls) {
+        if (target == null) return;
+        Vec3 center = target.position().add(0, target.getBbHeight() / 2.0, 0);
+        net.minecraft.gizmos.GizmoStyle style = net.minecraft.gizmos.GizmoStyle.stroke(color, 1.0f);
+        net.minecraft.gizmos.GizmoProperties props = net.minecraft.gizmos.Gizmos.circle(center, 0.5f + animation * 0.5f, style);
+        if (throughWalls) props.setAlwaysOnTop();
+    }
+    *///?}
 
     private static int multAlpha(int color, int alpha) {
         return (color & 0x00FFFFFF) | (Math.max(0, Math.min(255, alpha)) << 24);
     }
 
+    //? if < 26.3 {
     public static void drawCircle(PoseStack stack, Vec3 center, float radius, int segments, Color color, float width, boolean throughWalls) {
         Vec3 camera = getCameraPos();
         float cx = (float) (center.x - camera.x);
@@ -542,7 +747,17 @@ public class RenderUtil implements Util {
 
         (throughWalls ? Layers.lines() : Layers.linesDepth()).draw(bufferBuilder.buildOrThrow());
     }
+    //?} elif >= 26.3 {
+    /*
+    public static void drawCircle(PoseStack stack, Vec3 center, float radius, int segments, Color color, float width, boolean throughWalls) {
+        if (center == null) return;
+        net.minecraft.gizmos.GizmoStyle style = net.minecraft.gizmos.GizmoStyle.stroke(color.getRGB(), width);
+        net.minecraft.gizmos.GizmoProperties props = net.minecraft.gizmos.Gizmos.circle(center, radius, style);
+        if (throughWalls) props.setAlwaysOnTop();
+    }
+    *///?}
 
+    //? if < 26.3 {
     public static void drawFilledRing(PoseStack stack, Vec3 center, float innerRadius, float outerRadius, int segments, int color, boolean throughWalls) {
         Vec3 camera = getCameraPos();
         float cx = (float) (center.x - camera.x);
@@ -573,7 +788,18 @@ public class RenderUtil implements Util {
 
         (throughWalls ? Layers.quads() : Layers.quadsDepth()).draw(bufferBuilder.buildOrThrow());
     }
+    //?} elif >= 26.3 {
+    /*
+    // shortcut: filled ring approximated as an outline circle at the outer radius.
+    public static void drawFilledRing(PoseStack stack, Vec3 center, float innerRadius, float outerRadius, int segments, int color, boolean throughWalls) {
+        if (center == null) return;
+        net.minecraft.gizmos.GizmoStyle style = net.minecraft.gizmos.GizmoStyle.stroke(color, 1.0f);
+        net.minecraft.gizmos.GizmoProperties props = net.minecraft.gizmos.Gizmos.circle(center, outerRadius, style);
+        if (throughWalls) props.setAlwaysOnTop();
+    }
+    *///?}
 
+    //? if < 26.3 {
     public static void drawBillboardRing(PoseStack stack, Vec3 center, float innerRadius, float outerRadius, int segments, int color) {
         Vec3 camera = getCameraPos();
         float cx = (float) (center.x - camera.x);
@@ -624,7 +850,17 @@ public class RenderUtil implements Util {
 
         Layers.quads().draw(bufferBuilder.buildOrThrow());
     }
+    //?} elif >= 26.3 {
+    /*
+    // shortcut: billboard ring approximated as a flat circle at the given center.
+    public static void drawBillboardRing(PoseStack stack, Vec3 center, float innerRadius, float outerRadius, int segments, int color) {
+        if (center == null) return;
+        net.minecraft.gizmos.GizmoStyle style = net.minecraft.gizmos.GizmoStyle.stroke(color, 1.0f);
+        net.minecraft.gizmos.GizmoProperties props = net.minecraft.gizmos.Gizmos.circle(center, outerRadius, style);
+    }
+    *///?}
 
+    //? if < 26.3 {
     public static void drawCurvedLine(PoseStack stack, List<Vec3> points, int color, float lineWidth, boolean throughWalls) {
         if (points.size() < 2) return;
         Vec3 camera = getCameraPos();
@@ -649,7 +885,18 @@ public class RenderUtil implements Util {
 
         (throughWalls ? Layers.lines() : Layers.linesDepth()).draw(bufferBuilder.buildOrThrow());
     }
+    //?} elif >= 26.3 {
+    /*
+    public static void drawCurvedLine(PoseStack stack, List<Vec3> points, int color, float lineWidth, boolean throughWalls) {
+        if (points == null || points.size() < 2) return;
+        for (int i = 1; i < points.size(); i++) {
+            net.minecraft.gizmos.GizmoProperties props = net.minecraft.gizmos.Gizmos.line(points.get(i - 1), points.get(i), color, lineWidth);
+            if (throughWalls) props.setAlwaysOnTop();
+        }
+    }
+    *///?}
 
+    //? if < 26.3 {
     public static void drawTracers(PoseStack stack, float delta, List<Vec3> ends, int color, float lineWidth, boolean throughWalls) {
         if (ends.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
@@ -674,7 +921,21 @@ public class RenderUtil implements Util {
         }
         (throughWalls ? Layers.lines() : Layers.linesDepth()).draw(bufferBuilder.buildOrThrow());
     }
+    //?} elif >= 26.3 {
+    /*
+    public static void drawTracers(PoseStack stack, float delta, List<Vec3> ends, int color, float lineWidth, boolean throughWalls) {
+        if (ends == null || ends.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        Vec3 start = getTracerOrigin();
+        for (Vec3 end : ends) {
+            net.minecraft.gizmos.GizmoProperties props = net.minecraft.gizmos.Gizmos.line(start, end, color, lineWidth);
+            if (throughWalls) props.setAlwaysOnTop();
+        }
+    }
+    *///?}
 
+    //? if < 26.3 {
     public static void drawTracersToPoints(PoseStack stack, float delta, Vec3 start, List<Vec3> ends, List<Integer> colors, float lineWidth, boolean throughWalls) {
         if (ends.isEmpty()) return;
         Vec3 camera = getCameraPos();
@@ -699,4 +960,16 @@ public class RenderUtil implements Util {
         }
         (throughWalls ? Layers.lines() : Layers.linesDepth()).draw(bufferBuilder.buildOrThrow());
     }
+    //?} elif >= 26.3 {
+    /*
+    public static void drawTracersToPoints(PoseStack stack, float delta, Vec3 start, List<Vec3> ends, List<Integer> colors, float lineWidth, boolean throughWalls) {
+        if (ends == null || ends.isEmpty()) return;
+        for (int i = 0; i < ends.size(); i++) {
+            Vec3 end = ends.get(i);
+            int color = i < colors.size() ? colors.get(i) : 0x80FFFFFF;
+            net.minecraft.gizmos.GizmoProperties props = net.minecraft.gizmos.Gizmos.line(start, end, color, lineWidth);
+            if (throughWalls) props.setAlwaysOnTop();
+        }
+    }
+    *///?}
 }

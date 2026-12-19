@@ -36,13 +36,24 @@ public class TimeChangerModule extends Module {
             case CUSTOM -> customTime.getValue();
         };
 
+        //? if >= 26.3 {
+        /*long current = mc.level.getOverworldClockTime() % 24000L;
+        *///?} else {
         long current = mc.level.getDayTime() % 24000L;
+        //?}
         long distanceForward = Math.floorMod(target - current, 24000L);
         if (distanceForward > 100 && distanceForward < 23900) {
+            //? if >= 26.3 {
+            /*long newDayTime = mc.level.getOverworldClockTime() + Math.min(distanceForward, 500);
+            if (mc.level.getLevelData() instanceof net.minecraft.client.multiplayer.ClientLevel.ClientLevelData data) {
+                data.setGameTime(newDayTime);
+            }
+            *///?} else {
             long newDayTime = mc.level.getDayTime() + Math.min(distanceForward, 500);
             if (mc.level.getLevelData() instanceof net.minecraft.client.multiplayer.ClientLevel.ClientLevelData data) {
                 data.setDayTime(newDayTime);
             }
+            //?}
         }
     }
 

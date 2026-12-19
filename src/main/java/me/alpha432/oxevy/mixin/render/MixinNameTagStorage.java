@@ -1,5 +1,6 @@
 package me.alpha432.oxevy.mixin.render;
 
+//? if < 26.3 {
 import com.mojang.blaze3d.vertex.PoseStack;
 import me.alpha432.oxevy.Oxevy;
 import me.alpha432.oxevy.features.modules.client.NickChangerModule;
@@ -34,3 +35,12 @@ public class MixinNameTagStorage {
         }
     }
 }
+//?} else {
+/*
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import org.spongepowered.asm.mixin.Mixin;
+
+@Mixin(EntityRenderer.class)
+public class MixinNameTagStorage {
+}
+*///?}

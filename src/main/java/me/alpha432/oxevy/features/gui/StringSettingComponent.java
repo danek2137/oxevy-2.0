@@ -6,12 +6,14 @@ import me.alpha432.oxevy.util.KeyboardUtil;
 import me.alpha432.oxevy.util.render.CustomFont;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.input.KeyEvent;
 
 import java.awt.Color;
 
-import org.lwjgl.glfw.GLFW;
 
 public class StringSettingComponent extends SettingComponent {
     private static final Minecraft mc = Minecraft.getInstance();
@@ -24,12 +26,15 @@ public class StringSettingComponent extends SettingComponent {
     }
     
     @Override
+    //? if >= 26.3
+    //public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    //? if < 26.3
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         Color accent = ClickGuiModule.getInstance().color.getValue();
         boolean hovered = isHovered(mouseX, mouseY);
         RenderUtil.rect(context, x, y, x + width, y + height, hovered ? 0xFF1E1E30 : 0xFF1A1A28);
         int textY = y + (height - 8) / 2;
-        context.drawString(CustomFont.font(), setting.getName(), x + 6, textY, 0xFFE6E6E6);
+        GuiPortCompat.text(context, CustomFont.font(), setting.getName(), x + 6, textY, 0xFFE6E6E6);
 
         String baseText = listening ? buffer : setting.getValueAsString();
         String cursor = listening && (System.currentTimeMillis() / 400L) % 2L == 0L ? "_" : "";
@@ -37,7 +42,7 @@ public class StringSettingComponent extends SettingComponent {
         int textColor = listening
                 ? new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 235).getRGB()
                 : 0xFFD4D4D8;
-        context.drawString(CustomFont.font(), valueText, x + width - 6 - CustomFont.font().width(valueText), textY, textColor);
+        GuiPortCompat.text(context, CustomFont.font(), valueText, x + width - 6 - CustomFont.font().width(valueText), textY, textColor);
     }
 
     @Override
@@ -65,16 +70,16 @@ public class StringSettingComponent extends SettingComponent {
         }
 
         int key = input.key();
-        if (key == GLFW.GLFW_KEY_ESCAPE) {
+        if (key == GuiPortCompat.KEY_ESCAPE) {
             listening = false;
             buffer = String.valueOf(setting.getValue());
             return true;
         }
-        if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+        if (key == GuiPortCompat.KEY_ENTER || key == GuiPortCompat.KEY_KP_ENTER) {
             commit();
             return true;
         }
-        if (key == GLFW.GLFW_KEY_BACKSPACE) {
+        if (key == GuiPortCompat.KEY_BACKSPACE) {
             if (!buffer.isEmpty()) {
                 buffer = buffer.substring(0, buffer.length() - 1);
             }

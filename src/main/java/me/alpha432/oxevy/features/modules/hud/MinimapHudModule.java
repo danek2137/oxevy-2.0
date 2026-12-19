@@ -2,8 +2,13 @@ package me.alpha432.oxevy.features.modules.hud;
 
 import me.alpha432.oxevy.event.impl.render.Render2DEvent;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.GuiCompat;
 import me.alpha432.oxevy.util.render.RenderUtil;
+//? if >= 26.3 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
+//?}
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
@@ -44,10 +49,15 @@ public class MinimapHudModule extends HudModule {
     }
 
     @Override
+    protected boolean showPanel() {
+        return false;
+    }
+
+    @Override
     public void drawContent(Render2DEvent e) {
         if (nullCheck()) return;
 
-        GuiGraphics ctx = e.getContext();
+        var ctx = e.getContext();
         float x = getX();
         float y = getY();
         float mapSize = size.getValue();
@@ -190,7 +200,64 @@ public class MinimapHudModule extends HudModule {
         terrainTexture.upload();
     }
 
+    // ── OneConfig HUD bridge ──────────────────────────────────────────────────
+
+    public record HudDot(float fx, float fy, int color) {}
+
+    public record MinimapSnapshot(int res, int[] pixels, java.util.List<HudDot> dots, boolean cardinals) {}
+
+    /** Terrain pixels + entity dots for the OneConfig Compose renderer. */
+    public synchronized MinimapSnapshot snapshot() {
+        int[] pixels = null;
+        int res = terrainRes;
+        if (terrainTexture != null) {
+            var img = terrainTexture.getPixels();
+            if (img != null) {
+                int[] nativePixels = img.getPixels();
+                if (nativePixels != null) {
+                    pixels = java.util.Arrays.copyOf(nativePixels, nativePixels.length);
+                    res = img.getWidth();
+                }
+            }
+        }
+        java.util.List<HudDot> dots = new java.util.ArrayList<>();
+        if (mc.player != null && mc.level != null) {
+            double span = chunkRadius.getValue() * 16.0 * 2.0;
+            AABB box = new AABB(
+                    mc.player.getX() - span / 2.0, mc.player.getY() - 32, mc.player.getZ() - span / 2.0,
+                    mc.player.getX() + span / 2.0, mc.player.getY() + 32, mc.player.getZ() + span / 2.0);
+            if (showPlayers.getValue()) {
+                for (Entity e : mc.level.getEntitiesOfClass(Player.class, box)) {
+                    if (e == mc.player) continue;
+                    dots.add(new HudDot(dotFrac(e.getX() - mc.player.getX(), span), dotFrac(e.getZ() - mc.player.getZ(), span), COLOR_PLAYER));
+                }
+            }
+            if (showMobs.getValue()) {
+                for (Entity e : mc.level.getEntitiesOfClass(Monster.class, box)) {
+                    dots.add(new HudDot(dotFrac(e.getX() - mc.player.getX(), span), dotFrac(e.getZ() - mc.player.getZ(), span), COLOR_HOSTILE));
+                }
+                for (Entity e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, box)) {
+                    dots.add(new HudDot(dotFrac(e.getX() - mc.player.getX(), span), dotFrac(e.getZ() - mc.player.getZ(), span), COLOR_PASSIVE));
+                }
+            }
+            if (showItems.getValue()) {
+                for (Entity e : mc.level.getEntitiesOfClass(ItemEntity.class, box)) {
+                    dots.add(new HudDot(dotFrac(e.getX() - mc.player.getX(), span), dotFrac(e.getZ() - mc.player.getZ(), span), COLOR_ITEM));
+                }
+            }
+        }
+        return new MinimapSnapshot(res, pixels, dots, showCardinals.getValue());
+    }
+
+    private static float dotFrac(double offset, double span) {
+        return (float) Math.max(0.02, Math.min(0.98, 0.5 + offset / span));
+    }
+
+    //? if >= 26.3 {
+    /*private void drawDot(GuiGraphicsExtractor ctx, Entity entity, float cx, float cy, double scale, float mapSize, int color) {
+    *///?} else {
     private void drawDot(GuiGraphics ctx, Entity entity, float cx, float cy, double scale, float mapSize, int color) {
+    //?}
         double dx = entity.getX() - mc.player.getX();
         double dz = entity.getZ() - mc.player.getZ();
 
@@ -203,7 +270,11 @@ public class MinimapHudModule extends HudModule {
         ctx.fill((int) dotX - 1, (int) dotY - 1, (int) dotX + 1, (int) dotY + 1, color);
     }
 
+    //? if >= 26.3 {
+    /*private void drawSelfArrow(GuiGraphicsExtractor ctx, float cx, float cy) {
+    *///?} else {
     private void drawSelfArrow(GuiGraphics ctx, float cx, float cy) {
+    //?}
         float yaw = mc.player.getYRot();
         float yawRad = (float) Math.toRadians(yaw);
         float dirX = (float) -Math.sin(yawRad);
@@ -247,14 +318,18 @@ public class MinimapHudModule extends HudModule {
         return (px - x2) * (y1 - y2) - (x1 - x2) * (py - y2);
     }
 
+    //? if >= 26.3 {
+    /*private void drawCardinals(GuiGraphicsExtractor ctx, float x, float y, float mapSize) {
+    *///?} else {
     private void drawCardinals(GuiGraphics ctx, float x, float y, float mapSize) {
+    //?}
         String[] labels = {"N", "S", "W", "E"};
         float[] xs = {mapSize / 2.0f, mapSize / 2.0f, 6.0f, mapSize - 6.0f};
         float[] ys = {7.0f, mapSize - 8.0f, mapSize / 2.0f, mapSize / 2.0f};
 
         for (int i = 0; i < 4; i++) {
             int textW = mc.font.width(labels[i]);
-            ctx.drawString(mc.font, labels[i], (int) (x + xs[i] - textW / 2.0f), (int) (y + ys[i] - 4),
+            GuiCompat.text(ctx, mc.font, labels[i], (int) (x + xs[i] - textW / 2.0f), (int) (y + ys[i] - 4),
                     0xFFE0E0E0);
         }
     }

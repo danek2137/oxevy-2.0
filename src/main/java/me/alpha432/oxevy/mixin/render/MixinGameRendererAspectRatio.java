@@ -1,5 +1,6 @@
 package me.alpha432.oxevy.mixin.render;
 
+//? if < 26.3 {
 import me.alpha432.oxevy.Oxevy;
 import me.alpha432.oxevy.features.modules.render.AspectRatioModule;
 import net.minecraft.client.renderer.GameRenderer;
@@ -29,3 +30,12 @@ public class MixinGameRendererAspectRatio {
         cir.setReturnValue(new Matrix4f().perspective(fov * ((float) Math.PI / 180), aspect, 0.05f, far));
     }
 }
+//?} else {
+/*
+import net.minecraft.client.renderer.GameRenderer;
+import org.spongepowered.asm.mixin.Mixin;
+
+@Mixin(GameRenderer.class)
+public class MixinGameRendererAspectRatio {
+}
+*///?}

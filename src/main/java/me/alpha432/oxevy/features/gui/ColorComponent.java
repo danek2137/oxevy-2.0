@@ -5,6 +5,9 @@ import me.alpha432.oxevy.features.settings.Setting;
 import me.alpha432.oxevy.util.render.CustomFont;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
 
 import java.awt.*;
@@ -25,6 +28,9 @@ public class ColorComponent extends SettingComponent {
         super(setting, x, y, width, height);
     }
     @Override
+    //? if >= 26.3
+    //public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    //? if < 26.3
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         Color c = (Color) setting.getValue();
         Color accent = ClickGuiModule.getInstance().color.getValue();
@@ -32,9 +38,9 @@ public class ColorComponent extends SettingComponent {
         int totalH = getHeight();
         RenderUtil.rect(context, x, y, x + width, y + totalH, hovered ? 0xFF1E1E30 : 0xFF1A1A28);
         int textY = y + (height - 8) / 2;
-        context.drawString(CustomFont.font(), setting.getName(), x + 6, textY, 0xFFE6E6E6);
+        GuiPortCompat.text(context, CustomFont.font(), setting.getName(), x + 6, textY, 0xFFE6E6E6);
         String preview = String.format("#%02X%02X%02X", c.getRed(), c.getGreen(), c.getBlue());
-        context.drawString(CustomFont.font(), preview, x + width - 50 - CustomFont.font().width(preview), textY, new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 235).getRGB());
+        GuiPortCompat.text(context, CustomFont.font(), preview, x + width - 50 - CustomFont.font().width(preview), textY, new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 235).getRGB());
         RenderUtil.rect(context, x + width - 30, y + 3, x + width - 6, y + height - 3, c.getRGB());
 
         if (open) {
@@ -51,10 +57,13 @@ public class ColorComponent extends SettingComponent {
         }
     }
 
+    //? if >= 26.3
+    //private void drawChannelRow(GuiGraphicsExtractor context, String label, Color color, int value, int rowX, int rowY, int rowWidth) {
+    //? if < 26.3
     private void drawChannelRow(GuiGraphics context, String label, Color color, int value, int rowX, int rowY, int rowWidth) {
-        context.drawString(CustomFont.font(), label, rowX, rowY, 0xFFBDBDC7);
+        GuiPortCompat.text(context, CustomFont.font(), label, rowX, rowY, 0xFFBDBDC7);
         String valueText = String.valueOf(value);
-        context.drawString(CustomFont.font(), valueText, rowX + rowWidth - CustomFont.font().width(valueText), rowY, 0xFFD4D4D8);
+        GuiPortCompat.text(context, CustomFont.font(), valueText, rowX + rowWidth - CustomFont.font().width(valueText), rowY, 0xFFD4D4D8);
 
         int trackY = rowY + 12;
         int trackWidth = rowWidth;

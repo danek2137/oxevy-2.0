@@ -2,10 +2,20 @@ package me.alpha432.oxevy.util.render.gl
 
 import me.alpha432.oxevy.util.render.RenderUtil
 import net.minecraft.client.Minecraft
+//? if >= 26.3 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor
+*///?} else {
 import net.minecraft.client.gui.GuiGraphics
+//?}
 import org.joml.Matrix4f
 import org.lwjgl.opengl.GL33
 import java.awt.Color
+
+//? if >= 26.3 {
+/*internal typealias ShaderGraphics = GuiGraphicsExtractor
+*///?} else {
+internal typealias ShaderGraphics = GuiGraphics
+//?}
 
 object ShaderRenderer {
 
@@ -26,12 +36,12 @@ object ShaderRenderer {
         if (!initialized) init()
     }
 
-    fun drawRect(guiGraphics: GuiGraphics, x: Float, y: Float, w: Float, h: Float, color: Int) {
+    fun drawRect(guiGraphics: ShaderGraphics, x: Float, y: Float, w: Float, h: Float, color: Int) {
         drawShaderRectFallback(guiGraphics, x, y, w, h, color, 0f, color, color, 0, 0f, 0)
     }
 
     fun drawRoundedRect(
-        guiGraphics: GuiGraphics,
+        guiGraphics: ShaderGraphics,
         x: Float, y: Float, w: Float, h: Float,
         radius: Float, color: Int
     ) {
@@ -39,7 +49,7 @@ object ShaderRenderer {
     }
 
     fun drawGradientRectH(
-        guiGraphics: GuiGraphics,
+        guiGraphics: ShaderGraphics,
         x: Float, y: Float, w: Float, h: Float,
         colorLeft: Int, colorRight: Int
     ) {
@@ -48,7 +58,7 @@ object ShaderRenderer {
     }
 
     fun drawGradientRectV(
-        guiGraphics: GuiGraphics,
+        guiGraphics: ShaderGraphics,
         x: Float, y: Float, w: Float, h: Float,
         colorTop: Int, colorBottom: Int
     ) {
@@ -57,7 +67,7 @@ object ShaderRenderer {
     }
 
     private fun drawShaderRectFallback(
-        guiGraphics: GuiGraphics,
+        guiGraphics: ShaderGraphics,
         x: Float, y: Float, w: Float, h: Float,
         color: Int, radius: Float,
         color1: Int, color2: Int,

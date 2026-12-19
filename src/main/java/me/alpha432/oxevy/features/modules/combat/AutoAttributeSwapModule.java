@@ -2,6 +2,7 @@ package me.alpha432.oxevy.features.modules.combat;
 
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.ScreenUtil;
 import net.minecraft.world.item.ItemStack;
 
 public class AutoAttributeSwapModule extends Module {
@@ -28,7 +29,7 @@ public class AutoAttributeSwapModule extends Module {
 
     @Override
     public void onTick() {
-        if (mc.player == null || mc.player.isAlive() || mc.screen != null) return;
+        if (mc.player == null || mc.player.isAlive() || ScreenUtil.isOpen()) return;
 
         if (swapState > 0) {
             performSwap();

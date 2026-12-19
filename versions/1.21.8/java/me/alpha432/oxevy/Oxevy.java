@@ -45,9 +45,12 @@ public class Oxevy implements ModInitializer, ClientModInitializer {
     public static FriendManager friendManager;
     public static ModuleManager moduleManager;
     public static ConfigManager configManager;
+    public static ContextConfigManager contextConfigManager;
     public static TargetManager targetManager;
     public static CapeManager capeManager;
     public static OxevyUsersManager oxevyUsersManager;
+    public static AccountManager accountManager;
+    public static ProxyManager proxyManager;
     public static ModDataManager modDataManager;
 
     @Override
@@ -62,6 +65,8 @@ public class Oxevy implements ModInitializer, ClientModInitializer {
         positionManager = new PositionManager();
         friendManager = new FriendManager();
         oxevyUsersManager = new OxevyUsersManager();
+        accountManager = new AccountManager();
+        proxyManager = new ProxyManager();
         modDataManager = new ModDataManager();
         colorManager = new ColorManager();
         commandManager = new CommandManager();
@@ -90,16 +95,20 @@ public class Oxevy implements ModInitializer, ClientModInitializer {
         moduleManager.init();
         friendManager.init();
         oxevyUsersManager.init();
+        accountManager.init();
+        proxyManager.init();
         OxevyNetworkManager.init();
         LocalAssetServer.start();
 
         configManager.addConfig(capeManager);
         configManager.load();
+        contextConfigManager = new ContextConfigManager(configManager, moduleManager);
         colorManager.init();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             ClickGuiWebBridge.stop();
             SelfCosmeticsManager.onGameShutdown();
             CosmeticModelLoader.getInstance().close();
+            if (contextConfigManager != null) contextConfigManager.saveActiveContextBeforeShutdown();
             configManager.save();
         }));
 

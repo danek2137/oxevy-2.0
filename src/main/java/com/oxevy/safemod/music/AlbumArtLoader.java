@@ -29,13 +29,26 @@ public final class AlbumArtLoader {
     private AlbumArtLoader() {
     }
 
-    /** Returns a cached image for the URL, or null if none/none available yet. */
+    /** Returns a cached image for this URL, or null if none is available. */
     public static BufferedImage get(String artUrl) {
+        return get(artUrl, artUrl);
+    }
+
+    /**
+     * Returns a cached image for a track-specific cache key.
+     *
+     * <p>Some media players rewrite one temporary image file for every song, so
+     * the art URL alone is not a stable cache identity.
+     */
+    public static BufferedImage get(String artUrl, String cacheKey) {
         if (artUrl == null || artUrl.isBlank()) return null;
-        if (CACHE.containsKey(artUrl)) return CACHE.get(artUrl);
+        String key = cacheKey == null || cacheKey.isBlank() ? artUrl : cacheKey;
+        BufferedImage cached = CACHE.get(key);
+        if (cached != null) return cached;
         BufferedImage img = load(artUrl);
         if (img != null) {
-            CACHE.put(artUrl, img);
+            if (CACHE.size() >= 32) CACHE.clear();
+            CACHE.put(key, img);
         }
         return img;
     }

@@ -1,8 +1,5 @@
 package me.alpha432.oxevy.features.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuTextureView;
 import me.alpha432.oxevy.features.commands.Command;
 import me.alpha432.oxevy.manager.ConfigManager;
 import me.alpha432.oxevy.web.ClickGuiWebBridge;
@@ -10,19 +7,16 @@ import net.dimaskama.mcef.api.MCEFApi;
 import net.dimaskama.mcef.api.MCEFBrowser;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.BlitRenderState;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
-import org.joml.Matrix3x2f;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * One-time welcome tour, shown the first time the client reaches the title
@@ -92,7 +86,7 @@ public class WebWelcomeScreen extends Screen {
     /** Called by the bridge (the page's button) on the client thread. */
     public static void requestDismiss() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen instanceof WebWelcomeScreen welcome) welcome.dismiss();
+        if (GuiPortCompat.screen(mc) instanceof WebWelcomeScreen welcome) welcome.dismiss();
     }
 
     private static double computePageScale(Minecraft mc) {
@@ -189,53 +183,45 @@ public class WebWelcomeScreen extends Screen {
     }
 
     @Override
+    //? if >= 26.3
+    //public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    //? if < 26.3
     public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         // The page paints its own backdrop; nothing to dim behind it.
     }
 
     @Override
+    //? if >= 26.3
+    //public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    //? if < 26.3
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         Minecraft mc = Minecraft.getInstance();
         if (sharedBrowser == null) {
             ensureBrowserInitialized();
             guiGraphics.fill(0, 0, width, height, 0xFF05070A);
-            guiGraphics.drawCenteredString(mc.font, "Loading Oxevy Welcome...", width / 2, height / 2 - 6, 0xFFFFFFFF);
-            guiGraphics.drawCenteredString(mc.font, "Press Escape to skip", width / 2, height / 2 + 10, 0xFF8A8F98);
+            GuiPortCompat.centeredText(guiGraphics, mc.font, "Loading Oxevy Welcome...", width / 2, height / 2 - 6, 0xFFFFFFFF);
+            GuiPortCompat.centeredText(guiGraphics, mc.font, "Press Escape to skip", width / 2, height / 2 + 10, 0xFF8A8F98);
             return;
         }
 
         syncBrowser(mc, true);
         updateAnimation();
 
-        GpuTextureView view = sharedBrowser.getTextureView();
+        var view = sharedBrowser.getTextureView();
         if (view != null) {
             try {
                 float alpha = isClosing ? openProgress : 1.0f;
                 int color = ARGB.colorFromFloat(1.0f, 1.0f, 1.0f, alpha);
-                guiGraphics.guiRenderState.submitGuiElement(new BlitRenderState(
-                        RenderPipelines.GUI_TEXTURED,
-                        TextureSetup.singleTexture(
-                                view,
-                                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
-                        ),
-                        new Matrix3x2f(guiGraphics.pose()),
-                        0,
-                        0,
-                        width,
-                        height,
-                        0.0F,
-                        1.0F,
-                        0.0F,
-                        1.0F,
-                        color,
-                        new ScreenRectangle(0, 0, width, height)
-                ));
+                GuiPortCompat.blit(guiGraphics, view, 0, 0, width, height, color);
             } catch (Exception ignored) {
             }
         }
         guiGraphics.requestCursor(sharedBrowser.getCursorType());
+    //? if >= 26.3
+    //super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+    //? if < 26.3
+    super.render(guiGraphics, mouseX, mouseY, partialTick);
     }
 
     /** Closing fade; hands over to the real main menu once it finishes. */
@@ -291,7 +277,7 @@ public class WebWelcomeScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (sharedBrowser != null) sharedBrowser.onKeyPressed(event);
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (event.key() == GuiPortCompat.KEY_ESCAPE) {
             dismiss();
             return true;
         }

@@ -3,17 +3,12 @@ me/alpha432/oxevy/features/gui/BanScreen.java
 me/alpha432/oxevy/features/gui/BindComponent.java
 me/alpha432/oxevy/features/gui/ClickGuiScreen.java
 me/alpha432/oxevy/features/gui/ConfigsScreen.java
-me/alpha432/oxevy/features/gui/HudEditorScreen.java
 me/alpha432/oxevy/features/gui/OxevyMainMenu.java
 me/alpha432/oxevy/features/gui/OxevySettingsScreen.java
 me/alpha432/oxevy/features/gui/SettingComponent.java
 me/alpha432/oxevy/features/gui/StringSettingComponent.java
 me/alpha432/oxevy/features/modules/client/NotificationsModule.java
 me/alpha432/oxevy/features/modules/combat/KomarModule.java
-me/alpha432/oxevy/features/modules/hud/KeystrokesHudModule.java
-me/alpha432/oxevy/features/modules/hud/MenuWatermark.java
-me/alpha432/oxevy/features/modules/hud/MusicPlayerHudModule.java
-me/alpha432/oxevy/features/modules/hud/WatermarkHudModule.java
 me/alpha432/oxevy/features/modules/misc/MCFModule.java
 me/alpha432/oxevy/features/modules/movement/Flight.java
 me/alpha432/oxevy/features/modules/movement/FreeCam.java
@@ -77,3 +72,10 @@ oxevy.mixins.json
 # Shared files replaced by this 1.21.8 profile (provided under java/, kotlin/, resources/).
 me/alpha432/oxevy/mixin/xray/ModelBlockRendererMixin.java
 me/alpha432/oxevy/mixin/render/MixinCamera.java
+# MCEF web screens: no MCEF artifact for 1.21.8; native/OneConfig replacements are used.
+me/alpha432/oxevy/features/gui/WebAccountsScreen.java
+me/alpha432/oxevy/features/gui/WebClickGuiScreen.java
+me/alpha432/oxevy/features/gui/WebCosmeticsScreen.java
+me/alpha432/oxevy/features/gui/WebMainMenuScreen.java
+me/alpha432/oxevy/features/gui/WebPauseScreen.java
+me/alpha432/oxevy/features/gui/WebWelcomeScreen.java

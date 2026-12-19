@@ -1,7 +1,10 @@
 package me.alpha432.oxevy.util.render;
 
 import me.alpha432.oxevy.util.traits.Util;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector4f;
@@ -23,7 +26,10 @@ public class NametagUtils implements Util {
         view.set(viewMatrix);
         projection.set(proj);
 
+        //? if < 26.3
         var camPos = mc.gameRenderer.getMainCamera().position();
+        //? if >= 26.3
+        //var camPos = mc.gameRenderer.mainCamera().position();
         camera.set(camPos.x, camPos.y, camPos.z);
         cameraNegated.set(camera);
         cameraNegated.negate();
@@ -52,6 +58,7 @@ public class NametagUtils implements Util {
         return true;
     }
 
+    //? if < 26.3 {
     public static void begin(Vector3d pos, GuiGraphics drawContext) {
         drawContext.pose().pushMatrix();
         drawContext.pose().translate((float) pos.x, (float) pos.y);
@@ -61,6 +68,18 @@ public class NametagUtils implements Util {
     public static void end(GuiGraphics drawContext) {
         drawContext.pose().popMatrix();
     }
+    //?} else {
+    /*
+    public static void begin(Vector3d pos, GuiGraphicsExtractor drawContext) {
+        drawContext.pose().pushMatrix();
+        drawContext.pose().translate((float) pos.x, (float) pos.y);
+        drawContext.pose().scale((float) scale, (float) scale);
+    }
+
+    public static void end(GuiGraphicsExtractor drawContext) {
+        drawContext.pose().popMatrix();
+    }
+    *///?}
 
     private static void toScreen(Vector4f vec) {
         float newW = 1.0f / vec.w * 0.5f;

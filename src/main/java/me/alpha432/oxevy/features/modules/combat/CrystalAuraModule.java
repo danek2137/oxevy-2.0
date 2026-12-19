@@ -8,6 +8,7 @@ import me.alpha432.oxevy.features.settings.Setting;
 import me.alpha432.oxevy.util.ColorUtil;
 import me.alpha432.oxevy.util.InteractionUtil;
 import me.alpha432.oxevy.util.MathUtil;
+import me.alpha432.oxevy.util.SwingUtil;
 import me.alpha432.oxevy.util.inventory.InventoryUtil;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.core.BlockPos;
@@ -295,7 +296,7 @@ public class CrystalAuraModule extends Module {
         }
 
         mc.gameMode.attack(mc.player, crystal);
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        SwingUtil.swingMainHand();
 
         restoreSlot();
         return true;

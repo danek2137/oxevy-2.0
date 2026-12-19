@@ -3,13 +3,19 @@ package me.alpha432.oxevy.mixin.gui;
 import me.alpha432.oxevy.features.modules.misc.ShulkerPreviewModule;
 import me.alpha432.oxevy.manager.ModuleManager;
 import me.alpha432.oxevy.Oxevy;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
+//?}
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+//? if < 26.3
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -39,8 +45,13 @@ public abstract class MixinTooltipRenderer {
     @Unique
     private NonNullList<ItemStack> oxevy$pinnedItems;
 
+    //? if >= 26.3 {
+    /*@Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("RETURN"))
+    private void renderShulkerPreview(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    *///?} else {
     @Inject(method = "renderWithTooltipAndSubtitles", at = @At("RETURN"))
     private void renderShulkerPreview(GuiGraphics context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    //?}
         Screen self = (Screen) (Object) this;
         if (!(self instanceof AbstractContainerScreen<?> screen)) return;
 
@@ -50,9 +61,14 @@ public abstract class MixinTooltipRenderer {
         if (module == null || !module.isEnabled()) return;
 
         Minecraft mc = Minecraft.getInstance();
+        //? if >= 26.3 {
+        /*boolean altHeld = InputConstants.isKeyDown(InputConstants.KEY_LALT)
+                || InputConstants.isKeyDown(InputConstants.KEY_RALT);
+        *///?} else {
         long window = mc.getWindow().handle();
         boolean altHeld = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_ALT) == GLFW.GLFW_PRESS
                 || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_ALT) == GLFW.GLFW_PRESS;
+        //?}
 
         NonNullList<ItemStack> itemStacks = null;
 
@@ -130,7 +146,11 @@ public abstract class MixinTooltipRenderer {
         context.fill(px, py, px + totalW, py + totalH, bgColor);
         context.fill(px, py, px + totalW, py + HEADER_H, headerColor);
 
+        //? if >= 26.3 {
+        /*context.text(mc.font, "Shulker Box", px + PADDING, py + 2, 0xFFFFFFFF, true);
+        *///?} else {
         context.drawString(mc.font, "Shulker Box", px + PADDING, py + 2, 0xFFFFFFFF, true);
+        //?}
 
         int gridX = px + PADDING;
         int gridY = py + HEADER_H + PADDING;
@@ -169,8 +189,13 @@ public abstract class MixinTooltipRenderer {
             int row = i / COLS;
             int sx = gridX + col * (SLOT_SIZE + SLOT_PAD);
             int sy = gridY + row * (SLOT_SIZE + SLOT_PAD);
+            //? if >= 26.3 {
+            /*context.item(itemStack, sx, sy);
+            context.itemDecorations(mc.font, itemStack, sx, sy);
+            *///?} else {
             context.renderItem(itemStack, sx, sy);
             context.renderItemDecorations(mc.font, itemStack, sx, sy);
+            //?}
         }
 
         if (hoveredIdx >= 0 && hoveredIdx < 27) {

@@ -3,7 +3,6 @@ package me.alpha432.oxevy.features.modules.client;
 import me.alpha432.oxevy.event.impl.ClientEvent;
 import me.alpha432.oxevy.event.impl.render.Render2DEvent;
 import me.alpha432.oxevy.event.system.Subscribe;
-import me.alpha432.oxevy.features.gui.HudEditorScreen;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.modules.hud.HudModule;
 import me.alpha432.oxevy.features.settings.Setting;
@@ -92,25 +91,15 @@ public class NotificationsModule extends HudModule {
         GuiGraphics ctx = e.getContext();
         float baseX = getX();
         float baseY = getY();
-        boolean showPreview = NOTIFICATIONS.isEmpty() && mc.screen instanceof HudEditorScreen;
 
         int rendered = 0;
-        if (showPreview) {
-            renderToast(ctx, baseX, baseY,
-                    Component.literal("Module enabled").withStyle(ChatFormatting.YELLOW),
-                    Component.literal("Notifications").withStyle(ChatFormatting.GREEN),
-                    new ItemStack(Items.BELL),
-                    1.0f);
-            rendered = 1;
-        } else {
-            Iterator<NotificationEntry> iterator = NOTIFICATIONS.descendingIterator();
-            while (iterator.hasNext()) {
-                NotificationEntry entry = iterator.next();
-                float drawY = baseY + rendered * (TOAST_HEIGHT + TOAST_SPACING);
-                float drawX = baseX + animationOffset(now, entry);
-                renderToast(ctx, drawX, drawY, entry.title, entry.description, entry.icon, 1.0f);
-                rendered++;
-            }
+        Iterator<NotificationEntry> iterator = NOTIFICATIONS.descendingIterator();
+        while (iterator.hasNext()) {
+            NotificationEntry entry = iterator.next();
+            float drawY = baseY + rendered * (TOAST_HEIGHT + TOAST_SPACING);
+            float drawX = baseX + animationOffset(now, entry);
+            renderToast(ctx, drawX, drawY, entry.title, entry.description, entry.icon, 1.0f);
+            rendered++;
         }
 
         setWidth(TOAST_WIDTH);

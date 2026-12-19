@@ -5,7 +5,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.world.entity.Entity;
+//? if >= 1.21.11
 import net.minecraft.world.entity.player.PlayerSkin;
+//? if < 1.21.11
+//import net.minecraft.client.resources.PlayerSkin;
 
 /**
  * A client-side copy of the local player used by the Blink module.
@@ -44,7 +47,11 @@ public class GhostPlayerEntity extends RemotePlayer {
     public GhostPlayerEntity(ClientLevel level, GameProfile profile) {
         super(level, profile);
         this.noPhysics = true;
+        //? if >= 26.3 {
+        /*this.setPermanentlyInvulnerable(true);
+        *///?} else {
         this.setInvulnerable(true);
+        //?}
         this.setNoGravity(true);
     }
 

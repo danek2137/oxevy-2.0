@@ -49,6 +49,9 @@ public class AttackSoundsModule extends Module {
 
     @Subscribe
     private void onPacketSend(PacketEvent.Send event) {
+        //? if >= 26.3 {
+        /*return; // 26.3 ServerboundInteractPacket is a record with no action/ActionType
+        *///?} else {
         if (!(event.getPacket() instanceof ServerboundInteractPacket packet)) return;
         if (packet.action.getType() != ServerboundInteractPacket.ActionType.ATTACK) return;
         if (mc.player == null || mc.level == null) return;
@@ -58,6 +61,7 @@ public class AttackSoundsModule extends Module {
         if (entity instanceof LivingEntity && isCritConditions()) {
             pendingCritEntity = packet.entityId;
         }
+        //?}
     }
 
     @Subscribe

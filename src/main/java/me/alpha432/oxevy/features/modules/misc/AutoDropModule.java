@@ -2,9 +2,10 @@ package me.alpha432.oxevy.features.modules.misc;
 
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.InventoryCompat;
+import me.alpha432.oxevy.util.ScreenUtil;
 import me.alpha432.oxevy.util.inventory.InventoryUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Arrays;
@@ -27,8 +28,8 @@ public class AutoDropModule extends Module {
     public void onTick() {
         if (mc.player == null) return;
 
-        if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
-                && !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen))
+        if (ScreenUtil.current() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+                && !(ScreenUtil.current() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen))
             return;
 
         long now = System.currentTimeMillis();
@@ -50,7 +51,7 @@ public class AutoDropModule extends Module {
             String itemName = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
             if (!cachedItems.contains(itemName)) continue;
 
-            InventoryUtil.click(slot, dropEntireStack.getValue() ? 1 : 0, ClickType.THROW);
+            InventoryUtil.click(slot, dropEntireStack.getValue() ? 1 : 0, InventoryCompat.Click.THROW);
         }
     }
 }

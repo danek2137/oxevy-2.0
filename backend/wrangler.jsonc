@@ -1,0 +1,39 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "oxevy-backend",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-28",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Create with: npx wrangler d1 create oxevybundle-backend-db
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "oxevybundle-backend-db",
+      "database_id": "1338490d-bd41-41c9-9b7b-a06b2361192e"
+    }
+  ],
+
+  // Create with: npx wrangler kv namespace create KV
+  "kv_namespaces": [
+    {
+      "binding": "KV",
+      "id": "9d7631a94e124c4ca408c7c7943619b5"
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [
+      { "name": "PARTY", "class_name": "PartyRoom" },
+      { "name": "HUB", "class_name": "HubRoom" }
+    ]
+  },
+
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["PartyRoom", "HubRoom"]
+    }
+  ],
+
+}

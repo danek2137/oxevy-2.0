@@ -5,10 +5,10 @@ import me.alpha432.oxevy.event.system.Subscribe;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
 import me.alpha432.oxevy.util.InteractionUtil;
+import me.alpha432.oxevy.util.SwingUtil;
 import me.alpha432.oxevy.util.render.OverlayRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -89,7 +89,7 @@ public class NukerModule extends Module {
             mc.getConnection().send(new ServerboundPlayerActionPacket(
                 ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, pos, net.minecraft.core.Direction.UP));
         }
-        mc.getConnection().send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+        SwingUtil.swingMainHand();
 
         currentBlock = breakQueue.get(0);
     }

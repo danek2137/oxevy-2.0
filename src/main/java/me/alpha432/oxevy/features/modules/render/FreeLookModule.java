@@ -7,7 +7,7 @@ import me.alpha432.oxevy.features.settings.Setting;
 import net.minecraft.client.CameraType;
 import net.minecraft.util.Mth;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class FreeLookModule extends Module {
 
@@ -55,16 +55,21 @@ public class FreeLookModule extends Module {
         return isEnabled() ? cameraPitch : mc.player.getXRot();
     }
 
+    //? if >= 26.3 {
+    /*private static boolean keyDown(int key) { return InputConstants.isKeyDown(key); }
+    *///?} else {
+    private static boolean keyDown(int key) { return InputConstants.isKeyDown(mc.getWindow(), key); }
+    //?}
+
     @Subscribe
     public void onRender3D(Render3DEvent event) {
         if (arrows.getValue()) {
-            long window = mc.getWindow().handle();
             float speed = (float) (arrowSpeed.getValue() * 0.5f);
 
-            if (GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS) cameraYaw -= speed;
-            if (GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS) cameraYaw += speed;
-            if (GLFW.glfwGetKey(window, GLFW.GLFW_KEY_UP) == GLFW.GLFW_PRESS) cameraPitch -= speed;
-            if (GLFW.glfwGetKey(window, GLFW.GLFW_KEY_DOWN) == GLFW.GLFW_PRESS) cameraPitch += speed;
+            if (keyDown(InputConstants.KEY_LEFT)) cameraYaw -= speed;
+            if (keyDown(InputConstants.KEY_RIGHT)) cameraYaw += speed;
+            if (keyDown(InputConstants.KEY_UP)) cameraPitch -= speed;
+            if (keyDown(InputConstants.KEY_DOWN)) cameraPitch += speed;
         }
 
         cameraPitch = Mth.clamp(cameraPitch, -90, 90);

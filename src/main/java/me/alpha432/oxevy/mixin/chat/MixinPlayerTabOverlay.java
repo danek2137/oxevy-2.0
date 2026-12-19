@@ -4,7 +4,11 @@ import me.alpha432.oxevy.Oxevy;
 import me.alpha432.oxevy.features.modules.client.NickChangerModule;
 import me.alpha432.oxevy.util.player.PlayerBadges;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
+//?}
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -21,6 +25,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class MixinPlayerTabOverlay {
 
     private static final Identifier OXEVY_ICON = Identifier.fromNamespaceAndPath("oxevy", "textures/oxevy-icon.png");
+
+    //? if >= 26.3 {
+    /*private static final String PING_ICON = "extractPingIcon(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIILnet/minecraft/client/multiplayer/PlayerInfo;)V";
+    *///?} else {
+    private static final String PING_ICON = "renderPingIcon(Lnet/minecraft/client/gui/GuiGraphics;IIILnet/minecraft/client/multiplayer/PlayerInfo;)V";
+    //?}
 
     @Inject(method = "getNameForDisplay(Lnet/minecraft/client/multiplayer/PlayerInfo;)Lnet/minecraft/network/chat/Component;", at = @At("RETURN"), cancellable = true)
     private void addBadgeToTabName(PlayerInfo info, CallbackInfoReturnable<Component> cir) {
@@ -40,8 +50,12 @@ public class MixinPlayerTabOverlay {
         cir.setReturnValue(display);
     }
 
-    @Inject(method = "renderPingIcon(Lnet/minecraft/client/gui/GuiGraphics;IIILnet/minecraft/client/multiplayer/PlayerInfo;)V", at = @At("HEAD"))
+    @Inject(method = PING_ICON, at = @At("HEAD"))
+    //? if >= 26.3 {
+    /*private void drawOxevyIcon(GuiGraphicsExtractor graphics, int columnWidth, int nameX, int y, PlayerInfo info, CallbackInfo ci) {
+    *///?} else {
     private void drawOxevyIcon(GuiGraphics graphics, int columnWidth, int nameX, int y, PlayerInfo info, CallbackInfo ci) {
+    //?}
         Player self = Minecraft.getInstance().player;
         if (self == null) return;
 

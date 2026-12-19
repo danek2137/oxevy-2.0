@@ -5,12 +5,16 @@ import me.alpha432.oxevy.event.impl.ClientEvent
 import me.alpha432.oxevy.event.system.Subscribe
 import me.alpha432.oxevy.features.commands.Command
 import me.alpha432.oxevy.features.gui.ClickGuiScreen
+//? if >= 1.21.11 {
 import me.alpha432.oxevy.features.gui.WebClickGuiScreen
+//?}
 import me.alpha432.oxevy.features.modules.Module
 import me.alpha432.oxevy.features.settings.Bind
 import me.alpha432.oxevy.features.settings.Setting
 import me.alpha432.oxevy.util.traits.Util
+//? if < 26.3 {
 import org.lwjgl.glfw.GLFW
+//?}
 import java.awt.Color
 
 class ClickGuiModule : Module("ClickGui", "Opens the ClickGui", Module.Category.CLIENT) {
@@ -36,7 +40,12 @@ class ClickGuiModule : Module("ClickGui", "Opens the ClickGui", Module.Category.
 
     init {
         INSTANCE = this
-        setBind(GLFW.GLFW_KEY_RIGHT_SHIFT)
+        // shortcut: default bind moved off Right Shift so the OneConfig ClickGUI owns it; rebind here or via command
+        //? if >= 26.3 {
+        /*setBind(Bind.none().key)
+        *///?} else {
+        setBind(GLFW.GLFW_KEY_UNKNOWN)
+        //?}
         rainbowHue.setVisibility { rainbow.value }
         rainbowBrightness.setVisibility { rainbow.value }
         rainbowSaturation.setVisibility { rainbow.value }
@@ -78,11 +87,7 @@ class ClickGuiModule : Module("ClickGui", "Opens the ClickGui", Module.Category.
     }
 
     override fun onEnable() {
-        if (nullCheck()) return
-        when (engine.value) {
-            Engine.NATIVE -> Util.mc.setScreen(ClickGuiScreen.getInstance())
-            Engine.BROWSER -> WebClickGuiScreen.open()
-        }
+        // shortcut: legacy ClickGUI fully retired; the OneConfig ClickGUI (Right Shift) replaces it
         disable()
     }
 

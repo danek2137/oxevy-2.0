@@ -1,5 +1,6 @@
 package me.alpha432.oxevy.util.render;
 
+//? if < 26.3 {
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
@@ -36,3 +37,25 @@ public class Layers {
         return GLOBAL_LINES_DEPTH;
     }
 }
+//?} else {
+/*
+import net.minecraft.client.renderer.rendertype.RenderType;
+
+public class Layers {
+    public static RenderType quads() {
+        return null;
+    }
+
+    public static RenderType quadsDepth() {
+        return null;
+    }
+
+    public static RenderType lines() {
+        return null;
+    }
+
+    public static RenderType linesDepth() {
+        return null;
+    }
+}
+*///?}

@@ -4,8 +4,13 @@ import me.alpha432.oxevy.event.impl.input.MouseMoveEvent;
 import me.alpha432.oxevy.event.impl.render.Render2DEvent;
 import me.alpha432.oxevy.event.system.Subscribe;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.GuiCompat;
 import me.alpha432.oxevy.util.render.RenderUtil;
+//? if >= 26.3 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
+//?}
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -60,7 +65,7 @@ public class MouseMovementHudModule extends HudModule {
         long now = System.nanoTime();
         pruneSamples(now);
 
-        GuiGraphics ctx = e.getContext();
+        var ctx = e.getContext();
         float x = getX();
         float y = getY();
         int lineHeight = mc.font.lineHeight;
@@ -96,7 +101,7 @@ public class MouseMovementHudModule extends HudModule {
         if (showSpeed.getValue()) {
             String line = "§7Speed: §f" + Math.round(currentSpeed) + " px/s";
             int w = mc.font.width(line);
-            ctx.drawString(mc.font, line, (int) (x + 2), (int) drawY, 0xFFFFFFFF);
+            GuiCompat.text(ctx, mc.font, line, (int) (x + 2), (int) drawY, 0xFFFFFFFF);
             maxWidth = Math.max(maxWidth, w);
             drawY += lineHeight;
         }
@@ -104,7 +109,7 @@ public class MouseMovementHudModule extends HudModule {
         if (showStats.getValue()) {
             String line = "§7Distance: §f" + (int) totalDist;
             int w = mc.font.width(line);
-            ctx.drawString(mc.font, line, (int) (x + 2), (int) drawY, 0xFFFFFFFF);
+            GuiCompat.text(ctx, mc.font, line, (int) (x + 2), (int) drawY, 0xFFFFFFFF);
             maxWidth = Math.max(maxWidth, w);
             drawY += lineHeight;
         }
@@ -126,7 +131,11 @@ public class MouseMovementHudModule extends HudModule {
         setHeight(contentH);
     }
 
+    //? if >= 26.3 {
+    /*private void drawTrail(GuiGraphicsExtractor ctx, float plotX, float plotY, float plotW, float plotH) {
+    *///?} else {
     private void drawTrail(GuiGraphics ctx, float plotX, float plotY, float plotW, float plotH) {
+    //?}
         Sample[] arr = samples.toArray(new Sample[0]);
         if (arr.length < 2) return;
 
@@ -180,7 +189,11 @@ public class MouseMovementHudModule extends HudModule {
         }
     }
 
+    //? if >= 26.3 {
+    /*private void drawSmoothLine(GuiGraphicsExtractor ctx, float x1, float y1, float x2, float y2, int color) {
+    *///?} else {
     private void drawSmoothLine(GuiGraphics ctx, float x1, float y1, float x2, float y2, int color) {
+    //?}
         double dist = Math.hypot(x2 - x1, y2 - y1);
         int steps = Math.max(1, (int) Math.round(dist / 1.5));
         for (int i = 0; i <= steps; i++) {
@@ -208,5 +221,66 @@ public class MouseMovementHudModule extends HudModule {
         samples.clear();
         virtualX = 0;
         virtualY = 0;
+    }
+
+    // ── OneConfig HUD bridge ──────────────────────────────────────────────
+
+    /** Flat [x, y, x, y...] trail points of the last 10s, normalized to [0,1] to fit the plot. */
+    public synchronized float[] trail() {
+        Sample[] arr = samples.toArray(new Sample[0]);
+        if (arr.length < 2) return new float[] {0.5f, 0.5f};
+
+        float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
+        float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+        for (Sample s : arr) {
+            minX = Math.min(minX, s.x);
+            maxX = Math.max(maxX, s.x);
+            minY = Math.min(minY, s.y);
+            maxY = Math.max(maxY, s.y);
+        }
+        float rangeX = maxX - minX;
+        float rangeY = maxY - minY;
+        if (rangeX < 0.1f && rangeY < 0.1f) return new float[] {0.5f, 0.5f};
+
+        float scale;
+        if (rangeX <= 0.1f) {
+            scale = TRAIL_H / rangeY * 0.9f;
+        } else if (rangeY <= 0.1f) {
+            scale = TRAIL_W / rangeX * 0.9f;
+        } else {
+            scale = Math.min(TRAIL_W / rangeX, TRAIL_H / rangeY) * 0.9f;
+        }
+
+        float[] out = new float[arr.length * 2];
+        for (int i = 0; i < arr.length; i++) {
+            out[i * 2] = 0.5f + (arr[i].x - (minX + maxX) / 2f) * scale / TRAIL_W;
+            out[i * 2 + 1] = 0.5f + (arr[i].y - (minY + maxY) / 2f) * scale / TRAIL_H;
+        }
+        return out;
+    }
+
+    /** "Speed: N px/s · Distance: N" line for the OneConfig HUD bridge. */
+    public synchronized String statsLine() {
+        long now = System.nanoTime();
+        float totalDist = 0f;
+        float recentDist = 0f;
+        long anchorTime = -1;
+        Sample prev = null;
+        for (Sample s : samples) {
+            if (prev == null) {
+                prev = s;
+                continue;
+            }
+            float d = dist(prev, s);
+            totalDist += d;
+            if (anchorTime == -1 && s.timeNs >= now - SPEED_WINDOW_NS) anchorTime = prev.timeNs;
+            if (anchorTime != -1) recentDist += d;
+            prev = s;
+        }
+        float speed = 0f;
+        if (anchorTime != -1 && now - anchorTime > 0) {
+            speed = recentDist * 1_000_000_000f / (now - anchorTime);
+        }
+        return "Speed: " + Math.round(speed) + " px/s · Distance: " + (int) totalDist;
     }
 }

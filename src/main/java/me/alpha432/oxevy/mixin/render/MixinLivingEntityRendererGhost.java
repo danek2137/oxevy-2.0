@@ -11,6 +11,8 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+//? if >= 26.3
+//import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,10 +38,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MixinLivingEntityRendererGhost {
 
     @WrapOperation(
+        //? if < 26.3
         method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+        //? if >= 26.3
+        //method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
         at = @At(value = "INVOKE",
+            //? if < 26.3
             target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IIILnet/minecraft/client/renderer/texture/TextureAtlasSprite;ILnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;)V")
+            //? if >= 26.3
+            //target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IIILnet/minecraft/client/renderer/texture/UvMapping;I)V")
     )
+    //? if < 26.3 {
     private void oxevy$ghostModelTint(SubmitNodeCollector collector, Model<?> model, Object state,
             PoseStack poseStack, RenderType renderType, int light, int overlay, int color,
             TextureAtlasSprite sprite, int outlineColor,
@@ -56,6 +65,24 @@ public abstract class MixinLivingEntityRendererGhost {
         original.call(collector, model, state, poseStack, renderType, light, overlay,
                 (alpha << 24) | 0x00FFFFFF, sprite, outlineColor, crumbling);
     }
+    //?} else {
+    /*
+    private void oxevy$ghostModelTint(SubmitNodeCollector collector, Model<?> model, Object state,
+            PoseStack poseStack, RenderType renderType, int light, int overlay, int color,
+            UvMapping sprite, int outlineColor, Operation<Void> original) {
+
+        Entity entity = ((GhostRenderState) state).oxevyGetGhostEntity();
+        if (!(entity instanceof GhostPlayerEntity ghost)) {
+            original.call(collector, model, state, poseStack, renderType, light, overlay,
+                    color, sprite, outlineColor);
+            return;
+        }
+
+        int alpha = Math.max(0, Math.min(255, Math.round(ghost.getGhostAlpha() * 255.0f)));
+        original.call(collector, model, state, poseStack, renderType, light, overlay,
+                (alpha << 24) | 0x00FFFFFF, sprite, outlineColor);
+    }
+    *///?}
 
     @Inject(
         method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;D)Z",

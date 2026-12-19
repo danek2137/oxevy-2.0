@@ -17,7 +17,12 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Holder
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.biome.Biome
+//? if < 26.3 {
 import org.lwjgl.glfw.GLFW
+//?}
+//? if >= 26.3 {
+/*import com.mojang.blaze3d.platform.InputConstants as Keys
+*///?}
 import java.awt.Color
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
@@ -224,11 +229,6 @@ object ClickGuiWebBridge {
                     req.method == "POST" && req.path == "/api/accounts/remove" -> handleAccountsRemove(out, req.body)
                     req.method == "POST" && req.path == "/api/accounts/switch" -> handleAccountsSwitch(out, req.body)
                     req.method == "GET" && req.path.startsWith("/accounts/") -> handleAccountsStatic(out, req.path)
-                    req.method == "GET" && req.path == "/api/cosmetics/list" -> handleCosmeticsList(out)
-                    req.method == "POST" && req.path == "/api/cosmetics/equip" -> handleCosmeticsEquip(out, req.body)
-                    req.method == "POST" && req.path == "/api/cosmetics/unequip" -> handleCosmeticsUnequip(out, req.body)
-                    req.method == "POST" && req.path == "/api/cosmetics/theme" -> handleCosmeticsTheme(out, req.body)
-                    req.method == "GET" && req.path.startsWith("/cosmetics/") -> handleCosmeticsStatic(out, req.path)
                     req.method == "GET" && req.path == "/config" -> handleConfigStatic(out, "/config/")
                     req.method == "GET" && req.path.startsWith("/config/") -> handleConfigStatic(out, req.path)
                     req.method == "GET" && req.path == "/api/config/list" -> handleConfigList(out)
@@ -619,7 +619,9 @@ object ClickGuiWebBridge {
     private fun handleWelcomeDone(out: OutputStream) {
         onClientThread {
             me.alpha432.oxevy.manager.ConfigManager.markWelcomeSeen()
+            //? if >= 1.21.11 {
             me.alpha432.oxevy.features.gui.WebWelcomeScreen.requestDismiss()
+            //?}
         }
         sendJson(out, 200, JsonObject().apply { addProperty("ok", true) })
     }
@@ -919,17 +921,29 @@ object ClickGuiWebBridge {
                 "singleplayer" -> {
                     val cls = net.minecraft.client.gui.screens.worldselection.SelectWorldScreen::class.java
                     val ctor = cls.getConstructor(net.minecraft.client.gui.screens.Screen::class.java)
+                    //? if >= 26.3 {
+                    /*mc.gui.setScreen(ctor.newInstance(ns))
+                    *///?} else {
                     mc.setScreen(ctor.newInstance(ns))
+                    //?}
                 }
                 "multiplayer" -> {
                     val cls = net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen::class.java
                     val ctor = cls.getConstructor(net.minecraft.client.gui.screens.Screen::class.java)
+                    //? if >= 26.3 {
+                    /*mc.gui.setScreen(ctor.newInstance(ns))
+                    *///?} else {
                     mc.setScreen(ctor.newInstance(ns))
+                    //?}
                 }
                 "worlds" -> {
                     val cls = net.minecraft.client.gui.screens.worldselection.SelectWorldScreen::class.java
                     val ctor = cls.getConstructor(net.minecraft.client.gui.screens.Screen::class.java)
+                    //? if >= 26.3 {
+                    /*mc.gui.setScreen(ctor.newInstance(ns))
+                    *///?} else {
                     mc.setScreen(ctor.newInstance(ns))
+                    //?}
                 }
                 "resourcepacks" -> {
                     // Previously this opened OptionsScreen - the same thing
@@ -948,22 +962,36 @@ object ClickGuiWebBridge {
                             mc.options.updateResourcePacks(repo)
                             // Was opened from the Oxevy web main menu, so go back
                             // there rather than to the options screen.
+                            //? if >= 1.21.11 {
                             me.alpha432.oxevy.features.gui.WebMainMenuScreen.open()
+                            //?}
                         },
                         mc.resourcePackDirectory,
                         net.minecraft.network.chat.Component.translatable("resourcePack.title")
                     )
+                    //? if >= 26.3 {
+                    /*mc.gui.setScreen(packs)
+                    *///?} else {
                     mc.setScreen(packs)
+                    //?}
                 }
                 "options" -> {
                     val cls = net.minecraft.client.gui.screens.options.OptionsScreen::class.java
                     val ctor = cls.getConstructor(net.minecraft.client.gui.screens.Screen::class.java, net.minecraft.client.Options::class.java)
+                    //? if >= 26.3 {
+                    /*mc.gui.setScreen(ctor.newInstance(ns, mc.options))
+                    *///?} else {
                     mc.setScreen(ctor.newInstance(ns, mc.options))
+                    //?}
                 }
                 "credits" -> {
                     val cls = net.minecraft.client.gui.screens.CreditsAndAttributionScreen::class.java
                     val ctor = cls.getConstructor(net.minecraft.client.gui.screens.Screen::class.java)
+                    //? if >= 26.3 {
+                    /*mc.gui.setScreen(ctor.newInstance(ns))
+                    *///?} else {
                     mc.setScreen(ctor.newInstance(ns))
+                    //?}
                 }
                 "relog" -> {
                     // Disconnect from current server and return to multiplayer screen
@@ -980,7 +1008,11 @@ object ClickGuiWebBridge {
                     // Open multiplayer screen for reconnection (this will also disconnect if needed)
                     val cls = net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen::class.java
                     val ctor = cls.getConstructor(net.minecraft.client.gui.screens.Screen::class.java)
+                    //? if >= 26.3 {
+                    /*mc.gui.setScreen(ctor.newInstance(ns))
+                    *///?} else {
                     mc.setScreen(ctor.newInstance(ns))
+                    //?}
                 }
                 "quit" -> mc.execute(mc::stop)
                 "clickgui" -> {
@@ -988,16 +1020,17 @@ object ClickGuiWebBridge {
                         me.alpha432.oxevy.features.modules.client.ClickGuiModule.getInstance().enable()
                     }
                 }
+                //? if >= 1.21.11 {
                 "accounts" -> {
                     val cls = me.alpha432.oxevy.features.gui.WebAccountsScreen::class.java
                     val ctor = cls.getConstructor(net.minecraft.client.gui.screens.Screen::class.java)
+                    //? if >= 26.3 {
+                    /*mc.gui.setScreen(ctor.newInstance(ns))
+                    *///?} else {
                     mc.setScreen(ctor.newInstance(ns))
+                    //?}
                 }
-                "cosmetics" -> {
-                    val cls = me.alpha432.oxevy.features.gui.WebCosmeticsScreen::class.java
-                    val ctor = cls.getConstructor(net.minecraft.client.gui.screens.Screen::class.java)
-                    mc.setScreen(ctor.newInstance(ns))
-                }
+                //?}
                 else -> {}
             }
         }
@@ -1102,7 +1135,11 @@ object ClickGuiWebBridge {
         // ── world { time, dimension } ─────────────────────────────────────
         val worldObj = JsonObject()
         worldObj.addProperty("time", try {
+            //? if >= 26.3 {
+            /*if (level == null) "00:00" else formatIslandTime(level.getOverworldClockTime())
+            *///?} else {
             if (level == null) "00:00" else formatIslandTime(level.getDayTime())
+            //?}
         } catch (_: Throwable) { "00:00" })
         worldObj.addProperty("dimension", dimensionIdOf(level))
         obj.add("world", worldObj)
@@ -1514,8 +1551,8 @@ object ClickGuiWebBridge {
 
     private fun cacheControl(path: String): String = when {
         // Markup and code must be revalidated on every load: the files are tiny
-        // and local, and CEF keeps a persistent cache on disk (config/mcef-modern/
-        // cache) keyed by URL -- the port is stable (8765+), so an immutable
+        // and local, and CEF keeps a persistent cache on disk keyed by URL --
+        // the port is stable (8765+), so an immutable
         // stylesheet would keep serving the version from a previous jar and new
         // widgets would render unstyled after an update.
         path.endsWith(".html") -> "no-cache"
@@ -1552,6 +1589,51 @@ object ClickGuiWebBridge {
     // ── Key code helper (unchanged from original) ───────────────────────────
 
     fun glfwKeyFromCode(code: String): Int? {
+        //? if >= 26.3 {
+        /*if (code.startsWith("Key") && code.length == 4) {
+            val letter = code[3].uppercaseChar()
+            return if (letter in 'A'..'Z') Keys.KEY_A + (letter.code - 'A'.code) else null
+        }
+        if (code.startsWith("Digit") && code.length == 6) {
+            val digit = code[5]
+            return when (digit) {
+                '0' -> Keys.KEY_0
+                in '1'..'9' -> Keys.KEY_1 + (digit.code - '1'.code)
+                else -> null
+            }
+        }
+        return when (code.lowercase(Locale.ROOT)) {
+            "space" -> Keys.KEY_SPACE
+            "escape" -> Keys.KEY_ESCAPE
+            "enter", "numpadenter" -> Keys.KEY_RETURN
+            "tab" -> Keys.KEY_TAB
+            "backspace" -> Keys.KEY_BACKSPACE
+            "delete" -> Keys.KEY_DELETE
+            "insert" -> Keys.KEY_INSERT
+            "arrowleft" -> Keys.KEY_LEFT
+            "arrowright" -> Keys.KEY_RIGHT
+            "arrowup" -> Keys.KEY_UP
+            "arrowdown" -> Keys.KEY_DOWN
+            "shiftleft" -> Keys.KEY_LSHIFT
+            "shiftright" -> Keys.KEY_RSHIFT
+            "controlleft" -> Keys.KEY_LCONTROL
+            "controlright" -> Keys.KEY_RCONTROL
+            "altleft" -> Keys.KEY_LALT
+            "altright" -> Keys.KEY_RALT
+            "minus" -> Keys.KEY_MINUS
+            "equal" -> Keys.KEY_EQUALS
+            "bracketleft" -> Keys.KEY_LBRACKET
+            "bracketright" -> Keys.KEY_RBRACKET
+            "backslash" -> Keys.KEY_BACKSLASH
+            "semicolon" -> Keys.KEY_SEMICOLON
+            "quote" -> Keys.KEY_APOSTROPHE
+            "comma" -> Keys.KEY_COMMA
+            "period" -> Keys.KEY_PERIOD
+            "slash" -> Keys.KEY_SLASH
+            "backquote" -> Keys.KEY_GRAVE
+            else -> null
+        }
+        *///?} else {
         if (code.startsWith("Key") && code.length == 4) {
             val letter = code[3].uppercaseChar()
             return if (letter in 'A'..'Z') GLFW.GLFW_KEY_A + (letter.code - 'A'.code) else null
@@ -1591,6 +1673,7 @@ object ClickGuiWebBridge {
             "backquote" -> GLFW.GLFW_KEY_GRAVE_ACCENT
             else -> null
         }
+        //?}
     }
     /**
      * Reads the live account nick without assuming a particular Minecraft
@@ -1737,6 +1820,10 @@ object ClickGuiWebBridge {
             list.add(com.google.gson.JsonObject().apply {
                 addProperty("id", "headband")
                 addProperty("name", "Headband")
+            })
+            list.add(com.google.gson.JsonObject().apply {
+                addProperty("id", "fox_tail")
+                addProperty("name", "Fox Tail")
             })
         } catch (e: Throwable) {}
         return list
@@ -1904,6 +1991,11 @@ object ClickGuiWebBridge {
             com.google.gson.JsonObject().apply {
                 addProperty("current", me.alpha432.oxevy.Oxevy.configManager.currentConfig)
                 add("configs", arr)
+                val contexts = me.alpha432.oxevy.Oxevy.contextConfigManager
+                addProperty("contextActive", contexts?.isContextActive ?: false)
+                addProperty("context", contexts?.contextStatus ?: "")
+                addProperty("contextProfile", contexts?.boundProfileName
+                    ?: me.alpha432.oxevy.Oxevy.configManager.currentConfig)
             }
         }
         sendJson(out, 200, result)
@@ -1920,8 +2012,15 @@ object ClickGuiWebBridge {
         val error = onClientThread {
             if (name.isBlank()) "missing name"
             else if (!me.alpha432.oxevy.manager.ConfigManager.isValidName(name)) "invalid name"
-            else if (!me.alpha432.oxevy.Oxevy.configManager.saveProfile(name)) "save failed"
-            else null
+            else {
+                val contexts = me.alpha432.oxevy.Oxevy.contextConfigManager
+                val ok = if (contexts?.isContextActive == true) {
+                    contexts.saveCurrentContextAsProfile(name)
+                } else {
+                    me.alpha432.oxevy.Oxevy.configManager.saveProfile(name)
+                }
+                if (ok) null else "save failed"
+            }
         }
         if (error != null) {
             sendJson(out, 400, com.google.gson.JsonObject().apply {
@@ -1937,8 +2036,15 @@ object ClickGuiWebBridge {
         val name = json.get("name")?.asString ?: ""
         val error = onClientThread {
             if (name.isBlank()) "missing name"
-            else if (!me.alpha432.oxevy.Oxevy.configManager.loadProfile(name)) "load failed"
-            else null
+            else {
+                val contexts = me.alpha432.oxevy.Oxevy.contextConfigManager
+                val ok = if (contexts?.isContextActive == true) {
+                    contexts.bindCurrentContextToProfile(name)
+                } else {
+                    me.alpha432.oxevy.Oxevy.configManager.loadProfile(name)
+                }
+                if (ok) null else "load failed"
+            }
         }
         if (error != null) {
             sendJson(out, 400, com.google.gson.JsonObject().apply {

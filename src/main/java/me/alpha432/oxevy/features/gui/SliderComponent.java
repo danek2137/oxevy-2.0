@@ -5,6 +5,9 @@ import me.alpha432.oxevy.features.settings.Setting;
 import me.alpha432.oxevy.util.render.CustomFont;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
 
 import java.awt.Color;
@@ -19,6 +22,9 @@ public class SliderComponent extends SettingComponent {
     }
     
     @Override
+    //? if >= 26.3
+    //public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    //? if < 26.3
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         float min = ((Number) setting.getMin()).floatValue();
         float max = ((Number) setting.getMax()).floatValue();
@@ -30,10 +36,10 @@ public class SliderComponent extends SettingComponent {
         RenderUtil.rect(context, x, y, x + width, y + height, hovered ? 0xFF1E1E30 : 0xFF1A1A28);
 
         int textY = y + 1;
-        context.drawString(CustomFont.font(), setting.getName(), x + 6, textY, 0xFFE6E6E6);
+        GuiPortCompat.text(context, CustomFont.font(), setting.getName(), x + 6, textY, 0xFFE6E6E6);
 
         String valueText = formatValue((Number) setting.getValue());
-        context.drawString(CustomFont.font(), valueText, x + width - 6 - CustomFont.font().width(valueText), textY, accent.getRGB());
+        GuiPortCompat.text(context, CustomFont.font(), valueText, x + width - 6 - CustomFont.font().width(valueText), textY, accent.getRGB());
 
         int trackX = x + 6;
         int trackY = y + height - 4;

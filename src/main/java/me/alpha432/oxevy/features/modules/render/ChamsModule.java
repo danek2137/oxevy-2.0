@@ -6,7 +6,11 @@ import me.alpha432.oxevy.features.settings.Setting;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+//? if >= 26.3 {
+/*import net.minecraft.world.entity.EntityTypes;
+*///?} else {
 import net.minecraft.world.entity.EntityType;
+//?}
 import net.minecraft.world.phys.AABB;
 
 import java.awt.Color;
@@ -39,7 +43,11 @@ public class ChamsModule extends Module {
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity == mc.player) continue;
 
+            //? if >= 26.3 {
+            /*if (players.getValue() && entity.getType() == EntityTypes.PLAYER) {
+            *///?} else {
             if (players.getValue() && entity.getType() == EntityType.PLAYER) {
+            //?}
                 AABB box = getLerpedBox(entity, event.getDelta());
                 Color color = playerColor.getValue();
                 if (!playerTexture.getValue()) {
@@ -48,7 +56,11 @@ public class ChamsModule extends Module {
                 RenderUtil.drawOutlinedBoxes(event.getMatrix(), java.util.List.of(box), color.getRGB(), true);
             }
 
+            //? if >= 26.3 {
+            /*if (crystals.getValue() && entity.getType() == EntityTypes.END_CRYSTAL) {
+            *///?} else {
             if (crystals.getValue() && entity.getType() == EntityType.END_CRYSTAL) {
+            //?}
                 AABB box = getLerpedBox(entity, event.getDelta());
                 Color color = crystalColor.getValue();
                 RenderUtil.drawOutlinedBoxes(event.getMatrix(), java.util.List.of(box), color.getRGB(), true);

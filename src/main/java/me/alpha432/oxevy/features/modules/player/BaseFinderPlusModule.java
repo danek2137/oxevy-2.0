@@ -3,6 +3,8 @@ package me.alpha432.oxevy.features.modules.player;
 import me.alpha432.oxevy.features.commands.Command;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.ScreenUtil;
+import me.alpha432.oxevy.util.SwingUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -61,8 +63,8 @@ public class BaseFinderPlusModule extends Module {
             return;
         }
 
-        if (mc.screen != null && mc.screen.isPauseScreen()) {
-            mc.setScreen(null);
+        if (ScreenUtil.isOpen() && ScreenUtil.current().isPauseScreen()) {
+            ScreenUtil.close();
         }
 
         switch (phase) {
@@ -165,7 +167,7 @@ public class BaseFinderPlusModule extends Module {
                 );
                 InteractionResult result = mc.gameMode.useItemOn(mc.player, mc.player.getUsedItemHand(), hit);
                 if (result instanceof InteractionResult.Success) {
-                    mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundSwingPacket(mc.player.getUsedItemHand()));
+                    SwingUtil.swing(mc.player, mc.player.getUsedItemHand());
                 }
             }
             placingBlock = true;

@@ -5,6 +5,7 @@ import me.alpha432.oxevy.event.impl.render.Render3DEvent;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
 import me.alpha432.oxevy.util.render.RenderUtil;
+import me.alpha432.oxevy.util.CameraUtil;
 import me.alpha432.oxevy.util.ColorUtil;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -31,7 +32,7 @@ public class TracerModule extends Module {
     public void onRender3D(Render3DEvent event) {
         if (mc.level == null || mc.player == null) return;
 
-        Vec3 camera = mc.gameRenderer.getMainCamera().position();
+        Vec3 camera = CameraUtil.get().position();
         Vec3 from = RenderUtil.getTracerOrigin();
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity == mc.player) continue;

@@ -18,6 +18,7 @@
 
 #include "oxevy_music_protocol.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -34,6 +35,7 @@
 namespace {
 
 std::mutex g_mutex;
+std::mutex g_poll_mutex;
 std::atomic<bool> g_running{false};
 std::thread g_thread;
 HANDLE g_map = nullptr;
@@ -98,19 +100,34 @@ bool mapSharedMemory() {
     return true;
 }
 
-void commitShm() {
-    if (!g_shm) return;
-    g_shm->updated_ms = static_cast<uint64_t>(nowMs());
-    g_shm->sequence++;
+uint64_t beginShmWrite() {
+    uint64_t sequence = static_cast<uint64_t>(InterlockedCompareExchange64(
+            reinterpret_cast<volatile LONG64*>(&g_shm->sequence), 0, 0));
+    if (sequence & 1u) ++sequence;
+    const uint64_t writingSequence = sequence + 1u;
+    InterlockedExchange64(reinterpret_cast<volatile LONG64*>(&g_shm->sequence),
+                          static_cast<LONG64>(writingSequence));
+    return writingSequence;
 }
 
-void clearShm() {
-    if (!g_shm) return;
-    const uint32_t magic = g_shm->magic, version = g_shm->version, ssize = g_shm->struct_size;
-    std::memset(g_shm, 0, OXEVY_MUSIC_HEADER_SIZE);
-    g_shm->magic = magic;
-    g_shm->version = version;
-    g_shm->struct_size = ssize;
+void clearTrackFields() {
+    g_shm->updated_ms = 0;
+    g_shm->has_track = 0;
+    g_shm->playing = 0;
+    g_shm->position_us = 0;
+    g_shm->length_us = 0;
+    std::memset(g_shm->artist, 0, sizeof(g_shm->artist));
+    std::memset(g_shm->title, 0, sizeof(g_shm->title));
+    std::memset(g_shm->status, 0, sizeof(g_shm->status));
+    std::memset(g_shm->player_id, 0, sizeof(g_shm->player_id));
+    std::memset(g_shm->art_url, 0, sizeof(g_shm->art_url));
+}
+
+void commitShm(uint64_t writingSequence) {
+    g_shm->updated_ms = static_cast<uint64_t>(nowMs());
+    MemoryBarrier();
+    InterlockedExchange64(reinterpret_cast<volatile LONG64*>(&g_shm->sequence),
+                          static_cast<LONG64>(writingSequence + 1u));
 }
 
 // ── PowerShell media bridge ───────────────────────────────────────────
@@ -187,7 +204,7 @@ struct TrackInfo {
 };
 
 /*
- * PowerShell: query the current session, gather artist/title/status/length
+ * PowerShell: query the current session, gather artist/title/status/position/length
  * and save the thumbnail to a temp PNG, printing a '|'-separated line plus
  * the thumbnail path on its own line prefixed with "ART=".
  */
@@ -201,25 +218,30 @@ const wchar_t* MEDIA_SCRIPT =
     L"$p=$s.TryGetMediaPropertiesAsync().GetResults();"
     L"$pi=$s.GetPlaybackInfo();"
     L"$st=$pi.PlaybackStatus.ToString();"
-    L"$len=0; try{$len=[int64]$p.PlaybackRate}catch{};"
-    L"$pos=0; try{$pos=[int64]($pi.PlaybackPosition.TotalMilliseconds*1000)}catch{};"
-    L"Write-Output ($p.Artist + '|' + $p.Title + '|' + $st + '|' + $pos);"
+    L"$tl=$s.GetTimelineProperties();"
+    L"$pos=0; try{$pos=[int64]($tl.Position.TotalMilliseconds*1000)}catch{};"
+    L"$len=0; try{$len=[int64](($tl.EndTime-$tl.StartTime).TotalMilliseconds*1000)}catch{};"
+    L"Write-Output ($p.Artist + '|' + $p.Title + '|' + $st + '|' + $pos + '|' + $len);"
     L"try{"
     L"$t=$p.Thumbnail;"
     L"if($t){"
     L"$stream=$t.OpenReadAsync().GetResults();"
     L"$file=[System.IO.Path]::Combine([System.IO.Path]::GetTempPath(),'oxevy_music_thumb.png');"
-    L"$fs=[System.IO.File]::Create($file);"
-    L"$dr=New-Object System.IO.MemoryStream;"
-    L"$fs.CopyTo($dr);$dr.Seek(0,'Begin');$fs.close();"
-    L"if($dr.Length -gt 0){[System.IO.File]::WriteAllBytes($file,$dr.ToArray());Write-Output ('ART=' + $file);}"
+    L"$ins=[System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream);"
+    L"$output=[System.IO.File]::Create($file);$ins.CopyTo($output);$output.Flush();$output.Close();$ins.Close();"
+    L"if((Get-Item -LiteralPath $file).Length -gt 0){Write-Output ('ART=' + $file);}"
     L"}}}catch{}";
 
 bool pollOnce() {
+    std::lock_guard<std::mutex> pollLock(g_poll_mutex);
     if (!g_shm) return false;
     std::string raw = runPowershell(MEDIA_SCRIPT);
-    clearShm();
-    if (raw.empty()) { commitShm(); return false; }
+    if (raw.empty()) {
+        const uint64_t writingSequence = beginShmWrite();
+        clearTrackFields();
+        commitShm(writingSequence);
+        return false;
+    }
 
     TrackInfo t;
     std::string artFile;
@@ -241,11 +263,11 @@ bool pollOnce() {
     }
 
     if (!firstLine.empty()) {
-        // artist|title|status|pos
-        std::string fields[4];
+        // artist|title|status|position_us|length_us
+        std::string fields[5];
         int idx = 0;
         size_t p = 0;
-        for (; idx < 4 && p < firstLine.size();) {
+        for (; idx < 5 && p < firstLine.size();) {
             size_t bar = firstLine.find('|', p);
             std::string f = firstLine.substr(p, bar == std::string::npos ? std::string::npos : bar - p);
             fields[idx++] = f;
@@ -257,31 +279,46 @@ bool pollOnce() {
         t.status = fields[2];
         t.playing = (fields[2] == "Playing");
         if (!fields[3].empty()) t.pos_us = std::atoll(fields[3].c_str());
+        if (!fields[4].empty()) t.len_us = std::atoll(fields[4].c_str());
         t.player = "WindowsMedia";
         if (artFile.empty())
             t.art_url = "";
-        else
-            t.art_url = "file:///" + artFile;
+        else {
+            std::string path = artFile;
+            std::replace(path.begin(), path.end(), '\\', '/');
+            std::string encoded;
+            for (char c : path) {
+                if (c == ' ') encoded += "%20";
+                else if (c == '#') encoded += "%23";
+                else if (c == '%') encoded += "%25";
+                else encoded += c;
+            }
+            t.art_url = "file:///" + encoded;
+        }
         t.has = !t.title.empty() || !t.artist.empty();
     }
 
-    g_shm->has_track = t.has ? 1 : 0;
-    g_shm->playing = t.playing ? 1 : 0;
-    g_shm->position_us = t.pos_us;
-    g_shm->length_us = t.len_us;
-    writeString(g_shm->artist, OXEVY_MUSIC_MAX_TEXT, t.artist);
-    writeString(g_shm->title, OXEVY_MUSIC_MAX_TEXT, t.title);
-    writeString(g_shm->status, OXEVY_MUSIC_MAX_STATUS, t.status);
-    writeString(g_shm->player_id, OXEVY_MUSIC_MAX_PLAYER, t.player);
-    writeString(g_shm->art_url, OXEVY_MUSIC_MAX_ARTURL, t.art_url);
-    commitShm();
+    const uint64_t writingSequence = beginShmWrite();
+    clearTrackFields();
+    if (t.has) {
+        g_shm->has_track = 1;
+        g_shm->playing = t.playing ? 1 : 0;
+        g_shm->position_us = t.pos_us;
+        g_shm->length_us = t.len_us;
+        writeString(g_shm->artist, OXEVY_MUSIC_MAX_TEXT, t.artist);
+        writeString(g_shm->title, OXEVY_MUSIC_MAX_TEXT, t.title);
+        writeString(g_shm->status, OXEVY_MUSIC_MAX_STATUS, t.status);
+        writeString(g_shm->player_id, OXEVY_MUSIC_MAX_PLAYER, t.player);
+        writeString(g_shm->art_url, OXEVY_MUSIC_MAX_ARTURL, t.art_url);
+    }
+    commitShm(writingSequence);
     return t.has;
 }
 
 void loop() {
     while (g_running) {
         pollOnce();
-        Sleep(4000);
+        Sleep(500);
     }
 }
 
@@ -294,10 +331,13 @@ void startThread() {
 }
 
 void stopThread() {
+    std::lock_guard<std::mutex> lock(g_mutex);
     g_running = false;
     if (g_thread.joinable()) g_thread.join();
     if (g_shm) {
-        clearShm();
+        const uint64_t writingSequence = beginShmWrite();
+        clearTrackFields();
+        commitShm(writingSequence);
         UnmapViewOfFile(g_shm);
         g_shm = nullptr;
     }

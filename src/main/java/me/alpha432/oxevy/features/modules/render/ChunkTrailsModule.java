@@ -32,7 +32,11 @@ public class ChunkTrailsModule extends Module {
         if (mc.player != null && mc.level != null) {
             String dimension = mc.level.dimension().toString();
             visitedChunks.computeIfAbsent(dimension, k -> Collections.synchronizedSet(new HashSet<>()))
+                    //? if >= 26.3 {
+                    /*.add(ChunkPos.containing(mc.player.blockPosition()));
+                    *///?} else {
                     .add(new ChunkPos(mc.player.blockPosition()));
+                    //?}
         }
     }
 

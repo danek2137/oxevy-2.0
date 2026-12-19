@@ -1,5 +1,14 @@
 package me.alpha432.oxevy.mixin.xray;
 
+// 26.3 replaced putQuadData/VertexConsumer with BlockQuadOutput/QuadInstance; no compatible hook left.
+//? if >= 26.3 {
+/*import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import org.spongepowered.asm.mixin.Mixin;
+
+@Mixin(ModelBlockRenderer.class)
+public class ModelBlockRendererMixin {
+}
+*///?} else {
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import me.alpha432.oxevy.Oxevy;
@@ -60,3 +69,4 @@ public class ModelBlockRendererMixin {
         return alpha * opacity;
     }
 }
+//?}

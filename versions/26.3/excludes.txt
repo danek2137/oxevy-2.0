@@ -1,0 +1,6 @@
+# Stonecutter 0.9 cannot delete generated files. Add one path per line (relative
+# to the Java/Kotlin/resources source roots) for 1.21.11 files that do not exist
+# on 26.3; the merge task drops them before applying the node's own overrides.
+# Unregistered Sodium compat mixins: 26.3 Sodium dropped the gl.shader APIs.
+com/oxevy/bundle/mixin/compat/sodium/MixinShaderLoaderLobby.java
+com/oxevy/bundle/mixin/compat/sodium/MixinShaderChunkRendererLobby.java

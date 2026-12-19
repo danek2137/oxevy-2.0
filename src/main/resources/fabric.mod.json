@@ -1,36 +1,41 @@
 {
-  "schemaVersion": 1,
-  "id": "oxevy",
-  "version": "${version}",
-  "name": "Oxevy",
-  "description": "Free and open-source Minecraft client",
-  "authors": [
-    "like_bakmc",
-    "kubix_2468-tester"
-  ],
-  "contact": {
-    "repo": "https://oxevy.daneq.workers.dev/",
-    "page": "https://oxevy.daneq.workers.dev/"
-  },
-  "license": "MIT",
-  "icon": "assets/oxevy/textures/watermark.png",
-  "environment": "client",
-  "accessWidener": "oxevy.accesswidener",
-  "entrypoints": {
-    "client": [
-      "me.alpha432.oxevy.Oxevy"
+    "schemaVersion": 1,
+    "id": "oxevy",
+    "version": "${version}",
+    "name": "Oxevy",
+    "description": "Free and open-source Minecraft client",
+    "authors": [
+        "like_bakmc",
+        "kubix_2468-tester"
     ],
-    "main": [
-      "me.alpha432.oxevy.Oxevy"
-    ]
-  },
-  "mixins": [
-    "oxevy.mixins.json"
-  ],
-  "depends": {
-    "fabricloader": ">=${loader_version}",
-    "fabric": "*",
-    "minecraft": "${minecraft_version}",
-    "mcef-modern": "0.3.3+mc1.21.11.jcef146.0.10"
-  }
+    "contact": {
+        "repo": "https://oxevy.daneq.workers.dev/",
+        "page": "https://oxevy.daneq.workers.dev/"
+    },
+    "license": "MIT",
+    "icon": "assets/oxevy/textures/watermark.png",
+    "environment": "client",
+    "accessWidener": "oxevy.accesswidener",
+    "entrypoints": {
+        "preLaunch": [
+            "com.oxevy.bundle.OxevyBundlePreLaunch"
+        ],
+        "main": [
+            "me.alpha432.oxevy.Oxevy"
+        ],
+        "client": [
+            "me.alpha432.oxevy.Oxevy",
+            "com.oxevy.bundle.OxevyBundleEntrypoint"
+        ]
+    },
+    "mixins": [
+        "oxevy.mixins.json",
+        "mixins.oxevybundle.json"
+    ],
+    "depends": {
+        "fabricloader": ">=${loader_version}",
+        "fabric": "*",
+        "minecraft": "${minecraft_version}",
+        "mcef-modern": "0.3.3+mc1.21.11.jcef146.0.10"
+    }
 }

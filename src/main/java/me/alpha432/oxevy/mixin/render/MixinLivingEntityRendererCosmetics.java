@@ -9,9 +9,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+//? if < 26.3
 import net.minecraft.client.renderer.state.CameraRenderState;
+//? if >= 26.3
+//import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
+//? if < 26.3
 import net.minecraft.world.entity.EntityType;
+//? if >= 26.3
+//import net.minecraft.world.entity.EntityTypes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -28,13 +34,19 @@ public abstract class MixinLivingEntityRendererCosmetics {
     };
 
     @Inject(
+            //? if < 26.3
             method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+            //? if >= 26.3
+            //method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
             at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V")
     )
     private void renderCosmetics(LivingEntityRenderState state, PoseStack poseStack,
                                  SubmitNodeCollector collector, CameraRenderState cameraRenderState,
                                  CallbackInfo ci) {
+        //? if < 26.3
         if (state.entityType != EntityType.PLAYER) return;
+        //? if >= 26.3
+        //if (state.entityType != EntityTypes.PLAYER) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
@@ -49,8 +61,14 @@ public abstract class MixinLivingEntityRendererCosmetics {
         // Head rotation (yaw/pitch) is not part of the body pose stack, so apply
         // it here so the cosmetic follows the head.
         poseStack.pushPose();
+        //? if < 26.3
         poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(state.yRot));
+        //? if >= 26.3
+        //poseStack.rotate(com.mojang.math.Axis.YP.rotationDegrees(state.yRot));
+        //? if < 26.3
         poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(state.xRot));
+        //? if >= 26.3
+        //poseStack.rotate(com.mojang.math.Axis.XP.rotationDegrees(state.xRot));
 
         for (String cosmeticId : equipped) {
             renderOneCosmetic(poseStack, collector, packedLight, cosmeticId, state.ageInTicks);

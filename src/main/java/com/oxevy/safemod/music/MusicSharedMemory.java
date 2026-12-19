@@ -6,6 +6,8 @@ import java.nio.ByteOrder;
 import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -39,10 +41,15 @@ import java.util.Locale;
 public final class MusicSharedMemory {
 
     private static final int MAGIC = 0x4556584F;
+    private static final int VERSION = 1;
+    private static final long MAX_SNAPSHOT_AGE_MS = 10_000L;
+    private static final VarHandle LONG_VIEW = MethodHandles.byteBufferViewVarHandle(
+            long[].class, ByteOrder.LITTLE_ENDIAN);
 
     // Offsets
     private static final int O_MAGIC = 0;
     private static final int O_VERSION = 4;
+    private static final int O_STRUCT_SIZE = 8;
     private static final int O_SEQUENCE = 16;
     private static final int O_UPDATED_MS = 24;
     private static final int O_HAS_TRACK = 32;
@@ -66,6 +73,8 @@ public final class MusicSharedMemory {
         public boolean valid;
         public boolean hasTrack;
         public boolean playing;
+        public long sequence;
+        public long updatedMs;
         public long positionUs;
         public long lengthUs;
         public String artist = "";
@@ -102,39 +111,64 @@ public final class MusicSharedMemory {
         return Path.of("/dev/shm/oxevy-music");
     }
 
-    /** Read the current state of the shared region. Never throws. */
+    /** Read one fresh, consistent snapshot of the shared region. Never throws. */
     public static Snapshot snapshot() {
         Snapshot snap = new Snapshot();
         Path path = resolvePath();
         if (path == null || !Files.exists(path)) return snap;
 
         try (FileChannel ch = FileChannel.open(path, StandardOpenOption.READ)) {
-            long size = Math.min(HEADER_SIZE, ch.size());
-            if (size < O_HAS_TRACK + 4) return snap;
-            MappedByteBuffer buf = ch.map(FileChannel.MapMode.READ_ONLY, 0, size);
+            if (ch.size() < HEADER_SIZE) return snap;
+            MappedByteBuffer buf = ch.map(FileChannel.MapMode.READ_ONLY, 0, HEADER_SIZE);
             // The native writer stores POD fields in native (little-endian)
             // byte order; x86/ARM are little-endian in practice.
             buf.order(ByteOrder.LITTLE_ENDIAN);
 
-            if (buf.getInt(O_MAGIC) != MAGIC) return snap;
+            if (buf.getInt(O_MAGIC) != MAGIC
+                    || buf.getInt(O_VERSION) != VERSION
+                    || buf.getInt(O_STRUCT_SIZE) < HEADER_SIZE) return snap;
+
+            long sequenceBefore = getLongAcquire(buf, O_SEQUENCE);
+            if (sequenceBefore < 0 || (sequenceBefore & 1L) != 0L) return snap;
+
+            boolean hasTrack = buf.getInt(O_HAS_TRACK) != 0;
+            boolean playing = buf.getInt(O_PLAYING) != 0;
+            long positionUs = buf.getLong(O_POSITION_US);
+            long lengthUs = buf.getLong(O_LENGTH_US);
+            long updatedMs = buf.getLong(O_UPDATED_MS);
+            String artist = readCString(buf, O_ARTIST, ARTIST_LEN);
+            String title = readCString(buf, O_TITLE, TITLE_LEN);
+            String status = readCString(buf, O_STATUS, STATUS_LEN);
+            String player = readCString(buf, O_PLAYER, PLAYER_LEN);
+            String artUrl = readCString(buf, O_ART_URL, ART_URL_LEN);
+
+            long sequenceAfter = getLongAcquire(buf, O_SEQUENCE);
+            long ageMs = System.currentTimeMillis() - updatedMs;
+            if (sequenceBefore != sequenceAfter || (sequenceAfter & 1L) != 0L
+                    || updatedMs <= 0L || ageMs < -5_000L || ageMs > MAX_SNAPSHOT_AGE_MS) {
+                return snap;
+            }
+
+            snap.sequence = sequenceAfter;
+            snap.updatedMs = updatedMs;
+            snap.hasTrack = hasTrack;
+            snap.playing = playing;
+            snap.positionUs = positionUs;
+            snap.lengthUs = lengthUs;
+            snap.artist = artist;
+            snap.title = title;
+            snap.status = status;
+            snap.player = player;
+            snap.artUrl = artUrl;
             snap.valid = true;
-
-            long readSeq = buf.getLong(O_SEQUENCE);
-            if (readSeq < 0) return snap;
-
-            snap.hasTrack = buf.getInt(O_HAS_TRACK) != 0;
-            snap.playing = buf.getInt(O_PLAYING) != 0;
-            snap.positionUs = buf.getLong(O_POSITION_US);
-            snap.lengthUs = buf.getLong(O_LENGTH_US);
-            snap.artist = readCString(buf, O_ARTIST, ARTIST_LEN);
-            snap.title = readCString(buf, O_TITLE, TITLE_LEN);
-            snap.status = readCString(buf, O_STATUS, STATUS_LEN);
-            snap.player = readCString(buf, O_PLAYER, PLAYER_LEN);
-            snap.artUrl = readCString(buf, O_ART_URL, ART_URL_LEN);
         } catch (IOException | RuntimeException e) {
             // Region not ready yet; return an empty snapshot.
         }
         return snap;
+    }
+
+    private static long getLongAcquire(ByteBuffer buffer, int offset) {
+        return (long) LONG_VIEW.getAcquire(buffer, offset);
     }
 
     private static String readCString(ByteBuffer buf, int offset, int max) {

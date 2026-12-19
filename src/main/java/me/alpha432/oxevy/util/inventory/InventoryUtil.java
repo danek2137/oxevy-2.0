@@ -1,11 +1,11 @@
 package me.alpha432.oxevy.util.inventory;
 
+import me.alpha432.oxevy.util.InventoryCompat;
 import me.alpha432.oxevy.util.inventory.strategy.HoldingStrategy;
 import me.alpha432.oxevy.util.inventory.strategy.HotbarStrategy;
 import me.alpha432.oxevy.util.inventory.strategy.InventoryStrategy;
 import me.alpha432.oxevy.util.inventory.strategy.SwapStrategy;
 import me.alpha432.oxevy.util.traits.Util;
-import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -41,9 +41,9 @@ public final class InventoryUtil implements Util {
         return mc.player.getInventory().getSelectedSlot();
     }
 
-    public static void click(int slot, int button, ClickType type) {
+    public static void click(int slot, int button, InventoryCompat.Click type) {
         int id = mc.player.containerMenu.containerId;
-        mc.gameMode.handleInventoryMouseClick(id, slot, button, type, mc.player);
+        InventoryCompat.click(id, slot, button, type, mc.player);
     }
 
     public static void withSwap(Result result, Runnable action) {

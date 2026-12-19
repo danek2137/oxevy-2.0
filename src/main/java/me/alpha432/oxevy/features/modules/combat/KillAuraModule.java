@@ -5,10 +5,11 @@ import me.alpha432.oxevy.event.impl.render.Render3DEvent;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
 import me.alpha432.oxevy.util.MathUtil;
+import me.alpha432.oxevy.util.SwingUtil;
+import me.alpha432.oxevy.util.render.CaptureMark;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import me.alpha432.oxevy.util.render.gl.TargetCircleRenderer;
 import me.alpha432.oxevy.util.render.gl.TargetVisualRenderer;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -69,7 +70,8 @@ public class KillAuraModule extends Module {
         CIRCLE,
         GLOW,
         BEAM,
-        THUNDER
+        THUNDER,
+        NurikZapen
     }
 
     private final Setting<VisualMode> visual = mode("Visual", VisualMode.CIRCLE);
@@ -95,6 +97,7 @@ public class KillAuraModule extends Module {
     @Override
     public void onTick() {
         if (mc.level == null || mc.player == null) return;
+        CaptureMark.tick();
 
         if (AutoBlockModule.isBlocking()) {
             targets.clear();
@@ -146,6 +149,7 @@ public class KillAuraModule extends Module {
     @Override
     public void onRender3D(Render3DEvent event) {
         if (mc.level == null || mc.player == null || targets.isEmpty()) return;
+        if (visual.getValue() == null) return; // stale config guard
 
         if (rotate.getValue()) {
             rotateTo(targets.get(0));
@@ -178,6 +182,9 @@ public class KillAuraModule extends Module {
                         float time = (System.currentTimeMillis() - startTime) / 1000f;
                         TargetVisualRenderer.drawRotatingArc(event.getMatrix(), living, event.getDelta(), time, color.getRGB(), true);
                     }
+                    break;
+                case NurikZapen:
+                    CaptureMark.render(target, event.getDelta(), color.getRGB());
                     break;
             }
         }
@@ -341,9 +348,9 @@ public class KillAuraModule extends Module {
             Oxevy.targetManager.recordHit(living);
         }
         if (silentSwing.getValue()) {
-            mc.player.connection.send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+            SwingUtil.swingMainHand();
         } else {
-            mc.player.swing(InteractionHand.MAIN_HAND);
+            SwingUtil.swingMainHand();
         }
         lastAttackTime = System.currentTimeMillis();
     }

@@ -1,27 +1,48 @@
 package me.alpha432.oxevy.features.modules.hud;
 
+//? if = 1.21.11 {
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTextureView;
+//?}
 import me.alpha432.oxevy.Oxevy;
+import me.alpha432.oxevy.event.impl.input.MouseInputEvent;
 import me.alpha432.oxevy.event.impl.render.Render2DEvent;
+import me.alpha432.oxevy.event.system.Subscribe;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.GuiCompat;
+import me.alpha432.oxevy.util.ScreenUtil;
+import me.alpha432.oxevy.util.render.RenderUtil;
+//? if = 1.21.11 {
 import me.alpha432.oxevy.web.ClickGuiWebBridge;
 import net.dimaskama.mcef.api.MCEFApi;
 import net.dimaskama.mcef.api.MCEFBrowser;
 import net.minecraft.client.Minecraft;
+//?}
+//? if < 26.3 {
 import net.minecraft.client.gui.GuiGraphics;
+//?}
+//? if = 1.21.11 {
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.render.state.BlitRenderState;
+//?}
 import net.minecraft.client.renderer.RenderPipelines;
+//? if = 1.21.11 {
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2f;
+//?}
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Pose;
 import org.joml.Vector2f;
+import com.mojang.blaze3d.platform.InputConstants;
 
-/**
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+/*
  * Apple "Dynamic Island" style HUD widget.
  *
  * <p>The widget is a CEF browser whose texture is blitted into the Minecraft 2D GUI
@@ -37,30 +58,38 @@ import org.joml.Vector2f;
  * {@code framebufferWidth / guiScaledWidth}, which drifts by up to a pixel on
  * non-exact divisions. This matches how {@link HudModule#getMouseX()} maps mouse
  * input back into GUI space.
+ *
+ * <p>The CEF implementation above is retained for reference only; drawContent()
+ * now renders a small native card instead.
  */
 public class DynamicIslandHudModule extends HudModule {
 
     private static final String LOG_PREFIX = "[DynamicIsland] ";
 
+    //? if = 1.21.11 {
     /** Fraction of full opacity the widget sits at when not hovered. */
     private static final float IDLE_ALPHA = 0.85f;
-
     /** Delay before a failed CEF init may be retried. */
     private static final long INIT_RETRY_DELAY_MS = 2000L;
-
     /** Give up (until the module is toggled) after this many failed attempts. */
     private static final int MAX_INIT_ATTEMPTS = 3;
+    //?}
 
-    private static final float DEFAULT_POS_X = 0.1f;
-    private static final float DEFAULT_POS_Y = 0.15f;
+    /** Sentinel X: the island is horizontally centered on screen. */
+    private static final float CENTERED_POSITION_X = -1.0f;
+    private static final float DEFAULT_POS_X = CENTERED_POSITION_X;
+    private static final float DEFAULT_POS_Y = 0.025f;
 
     /** Fixed widget size while a track is loaded (matches the web card design). */
     private static final float MUSIC_W = 278.0f;
     private static final float MUSIC_H = 138.0f;
 
+    //? if = 1.21.11 {
     /** Time constant of the idle<->music size transition, in nanoseconds. */
     private static final double RESIZE_TAU_NS = 90.0e6;
+    //?}
 
+    //? if = 1.21.11 {
     private MCEFBrowser browser;
     private boolean browserInitialized = false;
 
@@ -78,20 +107,24 @@ public class DynamicIslandHudModule extends HudModule {
     private boolean reportedInitFailure = false;
 
     /**
-     * Last size pushed to CEF, or {@code -1} when the browser has never been sized.
+     * Last size pushed to CEF, or -1 when the browser has never been sized.
      * {@code MCEFBrowser#resize} forwards to CEF's {@code wasResized()}, forcing a
      * full relayout + repaint, so it must only be called when the value really changed.
      */
     private int lastBrowserW = -1;
     private int lastBrowserH = -1;
+    //?}
+
     private static final long MUSIC_SHOW_MS = 5000L;
     private long lastTrackChangeMs = 0L;
     private String lastTrackId = "";
     private boolean musicShowing = false;
     private long musicShowStartMs = 0L;
+    /** True once the user clicked the island, keeping the music card open. */
+    private volatile boolean musicPinned = false;
 
-    // Settings. The seven booleans are read server-side by ClickGuiWebBridge and
-    // forwarded to the island page - names and types are part of that contract.
+    // Settings. The seven booleans below are part of the config contract - keep
+    // their exact names and types stable.
     public final Setting<Boolean> showFps = bool("Show FPS", true);
     public final Setting<Boolean> showPing = bool("Show Ping", false);
     public final Setting<Boolean> showMemory = bool("Show Memory", false);
@@ -100,52 +133,121 @@ public class DynamicIslandHudModule extends HudModule {
     public final Setting<Boolean> showBiome = bool("Show Biome", false);
     public final Setting<Boolean> showDimension = bool("Show Dimension", false);
 
+    public final Setting<Boolean> showLogo = bool("Show Logo", true);
+    public final Setting<Boolean> showPose = bool("Show Pose", true);
+    public final Setting<Boolean> showCps = bool("Show CPS", true);
+
     public final Setting<Float> islandWidth = num("Width", 216.0f, 150.0f, 400.0f);
     public final Setting<Float> islandHeight = num("Height", 26.0f, 18.0f, 60.0f);
     public final Setting<Float> opacity = num("Opacity", 1.0f, 0.1f, 1.0f);
 
-    public DynamicIslandHudModule() {
-        super("DynamicIsland", "Apple Dynamic Island style HUD widget powered by CEF", 216, 26);
+    private final Deque<Long> leftClicks = new ArrayDeque<>();
+    private final Deque<Long> rightClicks = new ArrayDeque<>();
 
-        // Better default position: 10% from left, 15% from top (more visible than 10%, 10%)
+    private static final Identifier OXEVY_LOGO =
+            Identifier.fromNamespaceAndPath("oxevybundle", "mainmenu/oxevy_logo.png");
+    private static final float UI_SCALE = 0.85f;
+    private static final int CARD_W = 176;
+    private static final int LOGO_W = 24;
+    private static final int LOGO_H = 26;
+    private static final int PAD = 6;
+    private static final int TEXT_X = PAD + LOGO_W + 6;
+    private static final int LINE_H = 10;
+
+    public DynamicIslandHudModule() {
+        super("DynamicIsland", "Apple Dynamic Island style native HUD widget", 216, 26);
+
+        // Centered at the top; legacy saved positions are migrated on enable/render.
         pos.setValue(new Vector2f(DEFAULT_POS_X, DEFAULT_POS_Y));
     }
 
-    @Override
-    public void onEnable() {
-        // Don't init here - wait until first render when world is loaded
-        closeBrowser();
-        initAttempts = 0;
-        nextInitAttemptAtMs = 0L;
-        reportedInitFailure = false;
+    private boolean hasLegacyDefaultPosition() {
+        Vector2f current = pos.getValue();
+        return Math.abs(current.x() - 0.1f) < 0.001f
+                && (Math.abs(current.y() - 0.15f) < 0.001f || Math.abs(current.y() - 0.1f) < 0.001f);
+    }
 
-        // Reset position if it's at an invalid/edge position (e.g., saved bad config)
+    private boolean usesCenteredAnchor() {
+        return Float.compare(pos.getValue().x(), CENTERED_POSITION_X) == 0 || hasLegacyDefaultPosition();
+    }
+
+    private void applyPositionAndSizeMigration() {
         Vector2f currentPos = pos.getValue();
-        if (currentPos.x() < 0.01f || currentPos.y() < 0.01f ||
-                currentPos.x() > 0.99f || currentPos.y() > 0.99f) {
+        boolean centeredAnchor = Float.compare(currentPos.x(), CENTERED_POSITION_X) == 0;
+        boolean previousDefault = hasLegacyDefaultPosition();
+        boolean invalidPosition = !centeredAnchor && !previousDefault
+                && (currentPos.x() < 0.01f || currentPos.y() < 0.01f
+                || currentPos.x() > 0.99f || currentPos.y() > 0.99f);
+        if (previousDefault || invalidPosition) {
             pos.setValue(new Vector2f(DEFAULT_POS_X, DEFAULT_POS_Y));
-            Oxevy.LOGGER.info(LOG_PREFIX + "Reset position to default (was: {}, {})", currentPos.x(), currentPos.y());
+            Oxevy.LOGGER.info(LOG_PREFIX + "Centered island at the top (migrated from {}, {})",
+                    currentPos.x(), currentPos.y());
         }
-
-        // One-time migration: configs saved with any previous default (280x220
-        // originally, then 288x35) snap to the current 216x26 pill. Threshold 30
-        // covers both earlier defaults even if the setting range clamped them.
         if (islandHeight.getValue() > 30.0f) {
             islandWidth.setValue(216.0f);
             islandHeight.setValue(26.0f);
             Oxevy.LOGGER.info(LOG_PREFIX + "Migrated island size to current default 216x26");
         }
+    }
+
+    @Override
+    public float getX() {
+        if (usesCenteredAnchor()) {
+            return Math.max(0.0f, (mc.getWindow().getGuiScaledWidth() - getWidth()) / 2.0f);
+        }
+        return super.getX();
+    }
+
+    @Override
+    public float getY() {
+        if (hasLegacyDefaultPosition()) {
+            return mc.getWindow().getGuiScaledHeight() * DEFAULT_POS_Y;
+        }
+        return super.getY();
+    }
+
+    @Override
+    public float getWidth() {
+        return super.getWidth();
+    }
+
+    @Override
+    public float getHeight() {
+        return super.getHeight();
+    }
+
+    @Override
+    protected boolean showPanel() {
+        return false;
+    }
+
+    @Override
+    public void onEnable() {
+        //? if = 1.21.11 {
+        // Don't init here - wait until first render when world is loaded
+        closeBrowser();
+        initAttempts = 0;
+        nextInitAttemptAtMs = 0L;
+        reportedInitFailure = false;
+        //?}
+
+        musicPinned = false;
+        applyPositionAndSizeMigration();
 
         // The island's now-playing view is fed by the MusicPlayer module's
         // system-media poller, which only runs while that module is enabled.
         // Users should not have to know about that dependency: enabling the
-        // island starts the poller. The poller's standalone card stays hidden
-        // unless the user turns "Show Card" on, so nothing new pops up on screen.
+        // island starts (or restarts) the poller. The poller's standalone card
+        // stays hidden unless the user turns "Show Card" on.
         try {
             MusicPlayerHudModule music = Oxevy.moduleManager.getModuleByClass(MusicPlayerHudModule.class);
-            if (music != null && !music.isEnabled()) {
-                music.enable();
-                Oxevy.LOGGER.info(LOG_PREFIX + "Started the MusicPlayer poller to feed the island");
+            if (music != null) {
+                boolean wasEnabled = music.isEnabled();
+                if (!wasEnabled) music.enable();
+                boolean started = music.ensurePollerRunning();
+                if (!wasEnabled || started) {
+                    Oxevy.LOGGER.info(LOG_PREFIX + "Started the MusicPlayer poller to feed the island");
+                }
             }
         } catch (Throwable t) {
             Oxevy.LOGGER.debug(LOG_PREFIX + "Could not start the MusicPlayer poller", t);
@@ -154,12 +256,16 @@ public class DynamicIslandHudModule extends HudModule {
 
     @Override
     public void onDisable() {
+        //? if = 1.21.11 {
         closeBrowser();
         initAttempts = 0;
         nextInitAttemptAtMs = 0L;
         reportedInitFailure = false;
+        //?}
+        musicPinned = false;
     }
 
+    //? if = 1.21.11 {
     private void closeBrowser() {
         if (browser != null) {
             try {
@@ -179,8 +285,8 @@ public class DynamicIslandHudModule extends HudModule {
 
     /**
      * Lazily creates the browser on first draw (world is guaranteed loaded by then).
-     * Retries are rate limited: at most one attempt every {@link #INIT_RETRY_DELAY_MS}
-     * and at most {@link #MAX_INIT_ATTEMPTS} in total, so a permanently broken CEF
+     * Retries are rate limited: at most one attempt every INIT_RETRY_DELAY_MS
+     * and at most MAX_INIT_ATTEMPTS in total, so a permanently broken CEF
      * install cannot spam the log or hammer the browser process every frame.
      *
      * @return true if a browser is ready to be drawn
@@ -306,6 +412,33 @@ public class DynamicIslandHudModule extends HudModule {
             Oxevy.LOGGER.debug(LOG_PREFIX + "Browser resize failed", t);
         }
     }
+    //?}
+
+    /** True while the music card is open, either briefly or after a click. */
+    public boolean isMusicExpanded() {
+        return musicPinned || (musicShowing && System.currentTimeMillis() - musicShowStartMs < MUSIC_SHOW_MS);
+    }
+
+    @Subscribe(priority = 100)
+    public void onIslandClick(MouseInputEvent event) {
+        if (event.getButton() != 0 || event.getAction() != 1 || ScreenUtil.isOpen() || nullCheck()) return;
+
+        int mouseX = getMouseX();
+        int mouseY = getMouseY();
+        float x = getX();
+        float y = getY();
+        if (mouseX < x || mouseX >= x + getWidth() || mouseY < y || mouseY >= y + getHeight()) return;
+
+        MusicPlayerHudModule music = Oxevy.moduleManager == null ? null
+                : Oxevy.moduleManager.getModuleByClass(MusicPlayerHudModule.class);
+        MusicPlayerHudModule.NowPlaying np = music == null ? null : music.nowPlaying();
+        if (np == null || !np.available || !np.hasTrack) return;
+
+        musicPinned = !musicPinned;
+        if (!musicPinned) musicShowing = false;
+        event.cancel();
+        playEnableSound();
+    }
 
     private boolean shouldShowMusic() {
         try {
@@ -314,6 +447,7 @@ public class DynamicIslandHudModule extends HudModule {
             MusicPlayerHudModule.NowPlaying np = music.nowPlaying();
             if (np == null || !np.available || !np.hasTrack) {
                 musicShowing = false;
+                musicPinned = false;
                 return false;
             }
             String trackId = (np.artist == null ? "" : np.artist) + "|" + (np.title == null ? "" : np.title);
@@ -325,6 +459,7 @@ public class DynamicIslandHudModule extends HudModule {
                 musicShowStartMs = now;
                 return true;
             }
+            if (musicPinned) return true;
             if (musicShowing && now - musicShowStartMs < MUSIC_SHOW_MS) {
                 return true;
             }
@@ -335,6 +470,31 @@ public class DynamicIslandHudModule extends HudModule {
         }
     }
 
+    /** Counts clicks in the last second so the island can show CPS. */
+    @Subscribe(priority = 200)
+    public void onCps(MouseInputEvent e) {
+        if (e.getAction() != 1) return;
+        long now = System.currentTimeMillis();
+        if (e.getButton() == InputConstants.MOUSE_BUTTON_LEFT) {
+            leftClicks.addLast(now);
+        } else if (e.getButton() == InputConstants.MOUSE_BUTTON_RIGHT) {
+            rightClicks.addLast(now);
+        }
+    }
+
+    private static int cps(Deque<Long> clicks, long cutoff) {
+        while (!clicks.isEmpty() && clicks.peekFirst() < cutoff) {
+            clicks.pollFirst();
+        }
+        return clicks.size();
+    }
+
+    private static String stripNamespace(String id) {
+        int colon = id.indexOf(':');
+        return colon >= 0 ? id.substring(colon + 1) : id;
+    }
+
+    //? if = 1.21.11 {
     /**
      * Animates curW/curH toward the target size (music card or configured pill)
      * with frame-rate independent exponential smoothing, then applies the result
@@ -353,21 +513,115 @@ public class DynamicIslandHudModule extends HudModule {
         setHeight(curH);
         return new float[]{curW, curH};
     }
+    //?}
 
     @Override
     public void drawContent(Render2DEvent e) {
-        float targetW = islandWidth.getValue();
-        float targetH = islandHeight.getValue();
-        if (shouldShowMusic()) {
-            targetW = MUSIC_W;
-            targetH = MUSIC_H;
-        } else {
-            musicShowing = false;
-        }
-        float[] size = animateSize(targetW, targetH);
-        float w = size[0];
-        float h = size[1];
+        if (nullCheck()) return;
+        applyPositionAndSizeMigration();
 
+        // Keep the music state fresh for isMusicExpanded(); the native card
+        // itself does not render the track title.
+        shouldShowMusic();
+
+        int lines = 0;
+        if (showPose.getValue()) lines++;
+        if (showDimension.getValue()) lines++;
+        if (showCoords.getValue()) lines++;
+        if (showFps.getValue()) lines++;
+        if (showCps.getValue()) lines++;
+        if (showPing.getValue()) lines++;
+        if (showBiome.getValue()) lines++;
+
+        int h = PAD * 2 + Math.max(LOGO_H, lines * LINE_H);
+        float drawW = CARD_W * UI_SCALE;
+        float drawH = h * UI_SCALE;
+
+        var ctx = e.getContext();
+        float x = getX();
+        float y = getY();
+
+        ctx.pose().pushMatrix();
+        try {
+            ctx.pose().translate(x, y);
+            ctx.pose().scale(UI_SCALE, UI_SCALE);
+
+            RenderUtil.outlinedRoundRect(ctx, 0.0f, 0.0f, CARD_W, h, 8.0f, 0xAA0D0D0D, 0x55FFFFFF);
+
+            int textY = PAD;
+            if (showLogo.getValue()) {
+                ctx.blit(RenderPipelines.GUI_TEXTURED, OXEVY_LOGO,
+                        PAD, PAD, 272.0f, 170.0f, LOGO_W, LOGO_H, 476, 519, 1024, 1024);
+            }
+            if (showPose.getValue()) {
+                Pose pose = mc.player.getPose();
+                GuiCompat.text(ctx, mc.font, "§7Pose: §f" + pose.getSerializedName(), TEXT_X, textY, 0xFFFFFFFF);
+                textY += LINE_H;
+            }
+            if (showDimension.getValue()) {
+                GuiCompat.text(ctx, mc.font,
+                        "§7Dim: §f" + stripNamespace(mc.level.dimension().identifier().toString()),
+                        TEXT_X, textY, 0xFFFFFFFF);
+                textY += LINE_H;
+            }
+            if (showCoords.getValue()) {
+                var bp = mc.player.blockPosition();
+                GuiCompat.text(ctx, mc.font, "§7XYZ: §f" + bp.getX() + " " + bp.getY() + " " + bp.getZ(),
+                        TEXT_X, textY, 0xFFFFFFFF);
+                textY += LINE_H;
+            }
+            if (showFps.getValue()) {
+                int fps = mc.getFps();
+                String color = fps >= 60 ? "§a" : fps >= 30 ? "§e" : "§c";
+                GuiCompat.text(ctx, mc.font, "§7FPS: " + color + fps, TEXT_X, textY, 0xFFFFFFFF);
+                textY += LINE_H;
+            }
+            if (showCps.getValue()) {
+                long cutoff = System.currentTimeMillis() - 1000L;
+                GuiCompat.text(ctx, mc.font, "§7CPS: §f" + cps(leftClicks, cutoff) + "/" + cps(rightClicks, cutoff),
+                        TEXT_X, textY, 0xFFFFFFFF);
+                textY += LINE_H;
+            }
+            if (showPing.getValue()) {
+                int ping = -1;
+                try {
+                    var conn = mc.getConnection();
+                    if (conn != null) {
+                        var info = conn.getPlayerInfo(mc.player.getUUID());
+                        if (info != null) ping = info.getLatency();
+                    }
+                } catch (Throwable ignored) {
+                    // No connection (singleplayer) - show a dash.
+                }
+                GuiCompat.text(ctx, mc.font, "§7Ping: §f" + (ping < 0 ? "--" : ping + "ms"),
+                        TEXT_X, textY, 0xFFFFFFFF);
+                textY += LINE_H;
+            }
+            if (showBiome.getValue()) {
+                String biome = mc.level.getBiome(mc.player.blockPosition())
+                        .unwrapKey()
+                        .map(k -> k.identifier().toString())
+                        .map(DynamicIslandHudModule::stripNamespace)
+                        .orElse("unknown");
+                GuiCompat.text(ctx, mc.font, "§7Biome: §f" + biome, TEXT_X, textY, 0xFFFFFFFF);
+            }
+        } finally {
+            ctx.pose().popMatrix();
+        }
+
+        setWidth(drawW);
+        setHeight(drawH);
+
+    }
+
+    //? if = 1.21.11 {
+    /**
+     * CEF blit path, retained for reference: the island now renders as a native
+     * card in {@link #drawContent(Render2DEvent)}. Kept as real code so it stays
+     * compilable on the version that ships MCEF.
+     */
+    @SuppressWarnings("unused")
+    private void drawBrowserLayer(Render2DEvent e, float w, float h) {
         if (!ensureBrowser()) return;
 
         // Track the widget size (and any GUI-scale / window change) every frame.
@@ -386,7 +640,7 @@ public class DynamicIslandHudModule extends HudModule {
             return;
         }
 
-        GuiGraphics ctx = e.getContext();
+        var ctx = e.getContext();
         float x = getX();
         float y = getY();
         int x0 = (int) x;
@@ -427,4 +681,5 @@ public class DynamicIslandHudModule extends HudModule {
             ctx.pose().popMatrix();
         }
     }
+    //?}
 }

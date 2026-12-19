@@ -5,7 +5,7 @@ import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class Flight extends Module {
 
@@ -66,12 +66,18 @@ public class Flight extends Module {
         }
     }
 
+    //? if >= 26.3 {
+    /*private static boolean keyDown(int key) { return InputConstants.isKeyDown(key); }
+    *///?} else {
+    private static boolean keyDown(int key) { return InputConstants.isKeyDown(mc.getWindow(), key); }
+    //?}
+
     @Override
     public void onTick() {
         if (nullCheck()) return;
 
         // Check if jump key is pressed
-        boolean jumping = GLFW.glfwGetKey(mc.getWindow().handle(), GLFW.GLFW_KEY_SPACE) == 1;
+        boolean jumping = keyDown(InputConstants.KEY_SPACE);
 
         // Timer boost
         if (timerBoost.getValue()) {

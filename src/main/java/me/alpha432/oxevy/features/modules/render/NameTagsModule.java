@@ -5,15 +5,24 @@ import me.alpha432.oxevy.event.impl.render.Render2DEvent;
 import me.alpha432.oxevy.event.impl.render.Render3DEvent;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.GuiCompat;
 import me.alpha432.oxevy.util.player.PlayerBadges;
 import me.alpha432.oxevy.util.render.NametagUtils;
+//? if >= 26.3 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
+//?}
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+//? if >= 26.3 {
+/*import net.minecraft.world.entity.EntityTypes;
+*///?} else {
 import net.minecraft.world.entity.EntityType;
+//?}
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -81,8 +90,13 @@ public class NameTagsModule extends Module {
             if (entity == mc.player && ignoreSelf.getValue()) continue;
             // No nametags over the blink trail - it would stack one per ghost
             if (me.alpha432.oxevy.util.entity.GhostPlayerEntity.isGhost(entity)) continue;
+            //? if >= 26.3 {
+            /*if (!players.getValue() && entity.getType() == EntityTypes.PLAYER) continue;
+            if (!mobs.getValue() && entity.getType() != EntityTypes.PLAYER) continue;
+            *///?} else {
             if (!players.getValue() && entity.getType() == EntityType.PLAYER) continue;
             if (!mobs.getValue() && entity.getType() != EntityType.PLAYER) continue;
+            //?}
             if (entity.distanceToSqr(mc.player) > maxDist) continue;
             if (entity instanceof Player player && ignoreFriends.getValue() && Oxevy.friendManager.isFriend(player)) continue;
             targets.add(entity);
@@ -95,7 +109,7 @@ public class NameTagsModule extends Module {
     public void onRender2D(Render2DEvent event) {
         if (!isEnabled() || mc.level == null || mc.player == null) return;
 
-        GuiGraphics ctx = event.getContext();
+        var ctx = event.getContext();
 
         for (Entity entity : targets) {
             pos.set(entity.getX(), entity.getY() + entity.getBbHeight() + 0.5, entity.getZ());
@@ -109,7 +123,11 @@ public class NameTagsModule extends Module {
         }
     }
 
+    //? if >= 26.3 {
+    /*private void renderEntityTag(GuiGraphicsExtractor ctx, Entity entity) {
+    *///?} else {
     private void renderEntityTag(GuiGraphics ctx, Entity entity) {
+    //?}
         NametagUtils.begin(pos, ctx);
 
         String name = entity.getName().getString();
@@ -123,12 +141,16 @@ public class NameTagsModule extends Module {
 
         ctx.fill(boxX, boxY, boxX + boxW, boxY + boxH, BACKGROUND_COLOR);
         ctx.fill(boxX, boxY, boxX + boxW, boxY + 1, ACCENT_COLOR);
-        ctx.drawString(mc.font, name, -width / 2, -lineHeight, TEXT_COLOR, shadow.getValue());
+        GuiCompat.text(ctx, mc.font, name, -width / 2, -lineHeight, TEXT_COLOR, shadow.getValue());
 
         NametagUtils.end(ctx);
     }
 
+    //? if >= 26.3 {
+    /*private void renderNametag(GuiGraphicsExtractor ctx, Player player) {
+    *///?} else {
     private void renderNametag(GuiGraphics ctx, Player player) {
+    //?}
         NametagUtils.begin(pos, ctx);
 
         String line = buildLine(player);
@@ -150,7 +172,7 @@ public class NameTagsModule extends Module {
             ctx.blit(RenderPipelines.GUI_TEXTURED, OXEVY_ICON, boxX + 4, boxY + 2, 0f, 0f, iconSize, iconSize, iconSize, iconSize);
         }
 
-        ctx.drawString(mc.font, line, boxX + 4 + iconSize + gap, -lineHeight, TEXT_COLOR, shadow.getValue());
+        GuiCompat.text(ctx, mc.font, line, boxX + 4 + iconSize + gap, -lineHeight, TEXT_COLOR, shadow.getValue());
 
         if (armor.getValue()) {
             drawItems(ctx, player);
@@ -212,7 +234,11 @@ public class NameTagsModule extends Module {
         return suffix.toString();
     }
 
+    //? if >= 26.3 {
+    /*private void drawItems(GuiGraphicsExtractor ctx, Player player) {
+    *///?} else {
     private void drawItems(GuiGraphics ctx, Player player) {
+    //?}
         List<ItemStack> items = new ArrayList<>();
         items.add(player.getItemBySlot(EquipmentSlot.HEAD));
         items.add(player.getItemBySlot(EquipmentSlot.CHEST));
@@ -233,7 +259,7 @@ public class NameTagsModule extends Module {
         int enchY = y + iconSize + 3;
         int itemX = x;
         for (ItemStack stack : items) {
-            ctx.renderItem(stack, itemX, y);
+            GuiCompat.item(ctx, stack, itemX, y);
 
             if (enchants.getValue() && !stack.isEmpty()) {
                 List<String> enchList = getEnchantmentNames(stack);
@@ -242,7 +268,7 @@ public class NameTagsModule extends Module {
                     int ey = enchY;
                     for (String ench : enchList) {
                         int ew = mc.font.width(ench);
-                        ctx.drawString(mc.font, ench, enchX - ew / 2, ey, 0xFFAA00FF, true);
+                        GuiCompat.text(ctx, mc.font, ench, enchX - ew / 2, ey, 0xFFAA00FF, true);
                         ey += mc.font.lineHeight;
                     }
                 }

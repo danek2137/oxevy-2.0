@@ -6,7 +6,7 @@ import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
 import net.minecraft.client.CameraType;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class CameraTweaksModule extends Module {
 
@@ -27,13 +27,18 @@ public class CameraTweaksModule extends Module {
         distance = cameraDistance.getValue();
     }
 
+    //? if >= 26.3 {
+    /*private static boolean keyDown(int key) { return InputConstants.isKeyDown(key); }
+    *///?} else {
+    private static boolean keyDown(int key) { return InputConstants.isKeyDown(mc.getWindow(), key); }
+    //?}
+
     @Subscribe
     public void onRender3D(Render3DEvent event) {
         if (mc.options.getCameraType() == CameraType.FIRST_PERSON) return;
 
         if (scrolling.getValue()) {
-            long window = mc.getWindow().handle();
-            scrollKeyHeld = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_ALT) == GLFW.GLFW_PRESS;
+            scrollKeyHeld = keyDown(InputConstants.KEY_LALT);
         }
     }
 

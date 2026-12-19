@@ -75,6 +75,8 @@ public final class NativeDiscordRpc {
                                              String largeImage, String smallImage,
                                              long startTimestamp, long endTimestamp);
 
+    public static native void updatePresenceJson(String activityJson);
+
     public static native boolean isRunning();
 
     public static native void shutdown();

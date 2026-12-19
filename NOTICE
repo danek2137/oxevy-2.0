@@ -1,0 +1,38 @@
+NOTICE
+======
+
+Oxevy is licensed under the GNU General Public License, version 3 only
+(GPL-3.0-only), with the Minecraft Linking Exception reproduced at the end of
+the accompanying LICENSE file.
+
+Earlier versions of Oxevy were licensed under the MIT License,
+Copyright (c) 2023 3arthqu4ke, alpha432, cattyn. That notice is preserved here;
+relicensing to GPL-3.0 does not remove the original authors' attribution.
+
+Copied menu/UI code
+-------------------
+
+Parts of the in-game menu and UI were originally published by Polyfrost,
+https://github.com/Polyfrost, and are Copyright (c) Polyfrost. They are licensed
+under the GNU General Public License version 3 with the Minecraft Linking
+Exception; the full license text is in the accompanying LICENSE file.
+
+The original reference source snapshot is no longer shipped in this repository;
+the code now lives under com.oxevy.bundle in src/main/kotlin and src/main/java.
+
+Bundled third-party components
+------------------------------
+
+The menu code builds on, and this project bundles/uses:
+
+  - OneConfig, Copyright (c) Polyfrost, https://github.com/Polyfrost/OneConfig
+  - PolyCompose, Copyright (c) Polyfrost, https://github.com/Polyfrost/PolyCompose
+  - Baritone, Copyright (c) leijurv and contributors, LGPL-3.0,
+    https://github.com/cabaletta/baritone
+
+Their respective licenses apply to those components.
+
+The bundled OneConfig is a locally patched 1.9.5 build (LGPL-3.0), compiled from
+the upstream source jars with Oxevy branding and with optional third-party config
+compatibility mixins removed. Its complete source tree is kept next to this repo
+at ../oxevy-fork/oneconfig and is available on request.

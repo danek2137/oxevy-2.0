@@ -24,6 +24,37 @@ public class MixinMouse {
         }
     }
 
+    //? if >= 26.3 {
+    /*@Inject(method = "onMove", at = @At("HEAD"))
+    private void onMouseMove(long window, double x, double y, double xrel, double yrel, CallbackInfo ci) {
+        if (!Minecraft.getInstance().isWindowActive()) {
+            lastMoveX = Double.NaN;
+            lastMoveY = Double.NaN;
+            return;
+        }
+
+        double dx = 0;
+        double dy = 0;
+        if (Minecraft.getInstance().mouseHandler.isMouseGrabbed()) {
+            // Grabbed cursor positions are pinned; the relative deltas carry the actual movement.
+            dx = xrel;
+            dy = yrel;
+        } else if (!Double.isNaN(lastMoveX)) {
+            dx = x - lastMoveX;
+            dy = y - lastMoveY;
+        }
+        if (Math.abs(dx) > 1000.0 || Math.abs(dy) > 1000.0) {
+            dx = 0;
+            dy = 0;
+        }
+        lastMoveX = x;
+        lastMoveY = y;
+
+        if (dx != 0.0 || dy != 0.0) {
+            EVENT_BUS.post(new MouseMoveEvent(dx, dy, System.nanoTime()));
+        }
+    }
+    *///?} else {
     @Inject(method = "onMove", at = @At("HEAD"))
     private void onMouseMove(long window, double x, double y, CallbackInfo ci) {
         if (!Minecraft.getInstance().isWindowActive()) {
@@ -49,5 +80,6 @@ public class MixinMouse {
             EVENT_BUS.post(new MouseMoveEvent(dx, dy, System.nanoTime()));
         }
     }
+    //?}
 }
 

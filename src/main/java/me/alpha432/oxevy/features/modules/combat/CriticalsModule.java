@@ -16,6 +16,9 @@ public class CriticalsModule extends Module {
 
     @Subscribe
     private void onPacketSend(PacketEvent.Send event) {
+        //? if >= 26.3 {
+        /*return; // 26.3 ServerboundInteractPacket is a record with no action/ActionType
+        *///?} else {
         if (event.getPacket() instanceof ServerboundInteractPacket packet && packet.action.getType() == ServerboundInteractPacket.ActionType.ATTACK) {
             Entity entity = mc.level.getEntity(packet.entityId);
             if (entity == null
@@ -28,6 +31,7 @@ public class CriticalsModule extends Module {
             mc.player.connection.send(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), false, bl));
             mc.player.crit(entity);
         }
+        //?}
     }
 
     @Override

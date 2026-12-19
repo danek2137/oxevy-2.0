@@ -10,7 +10,10 @@ import me.alpha432.oxevy.util.interfaces.ItemPhysicsSim;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
+//? if < 26.3
 import net.minecraft.client.renderer.state.CameraRenderState;
+//? if >= 26.3
+//import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.item.ItemEntity;
 import org.joml.Quaternionfc;
 import org.spongepowered.asm.mixin.Mixin;
@@ -76,7 +79,10 @@ public abstract class MixinItemEntityRenderer {
     }
 
     @Inject(
+        //? if < 26.3
         method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+        //? if >= 26.3
+        //method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
         at = @At("HEAD"))
     private void oxevy$submitHead(ItemEntityRenderState state, PoseStack pose,
                                   SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
@@ -84,7 +90,10 @@ public abstract class MixinItemEntityRenderer {
     }
 
     @Redirect(
+        //? if < 26.3
         method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+        //? if >= 26.3
+        //method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
         at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V"))
     private void oxevy$onTranslate(PoseStack pose, float x, float y, float z) {
         ItemPhysicsRenderState s = (ItemPhysicsRenderState) (Object) oxevy$state;
@@ -96,8 +105,17 @@ public abstract class MixinItemEntityRenderer {
     }
 
     @Redirect(
+        //? if < 26.3
         method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
-        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionfc;)V"))
+        //? if >= 26.3
+        //method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
+        at = @At(value = "INVOKE",
+            //? if < 26.3
+            target = "Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionfc;)V"
+            //? if >= 26.3
+            //target = "Lcom/mojang/blaze3d/vertex/PoseStack;rotate(Lcom/mojang/math/Axis;F)V"
+        ))
+    //? if < 26.3 {
     private void oxevy$onMulPose(PoseStack pose, Quaternionfc quat) {
         ItemPhysicsRenderState s = (ItemPhysicsRenderState) (Object) oxevy$state;
         if (s.oxevyGetEnabled()) {
@@ -109,4 +127,18 @@ public abstract class MixinItemEntityRenderer {
             pose.mulPose(quat);
         }
     }
+    //?} else {
+    /*
+    private void oxevy$onMulPose(PoseStack pose, Axis axis, float angle) {
+        ItemPhysicsRenderState s = (ItemPhysicsRenderState) (Object) oxevy$state;
+        if (s.oxevyGetEnabled()) {
+            float pitch = s.oxevyGetPitch();
+            if (pitch != 0f) {
+                pose.rotate(Axis.XP.rotation(pitch));
+            }
+        } else {
+            pose.rotate(axis, angle);
+        }
+    }
+    *///?}
 }

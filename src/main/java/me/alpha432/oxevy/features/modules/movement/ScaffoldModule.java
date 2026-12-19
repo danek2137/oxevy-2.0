@@ -2,9 +2,9 @@ package me.alpha432.oxevy.features.modules.movement;
 
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.SwingUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.BlockHitResult;
@@ -95,7 +95,7 @@ public class ScaffoldModule extends Module {
         InteractionResult result = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hitResult);
         
         if (result == InteractionResult.SUCCESS) {
-            mc.player.connection.send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+            SwingUtil.swingMainHand();
             return true;
         }
 

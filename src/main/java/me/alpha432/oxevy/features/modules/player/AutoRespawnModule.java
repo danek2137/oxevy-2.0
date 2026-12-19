@@ -30,7 +30,11 @@ public class AutoRespawnModule extends Module {
             int requiredDelay = delay.getValue() * 20;
 
             if (deathTick >= requiredDelay) {
+                //? if >= 26.3 {
+                /*mc.gui.hud.getChat().addClientSystemMessage(Component.literal("/spawn"));
+                *///?} else {
                 mc.gui.getChat().addMessage(Component.literal("/spawn"));
+                //?}
             }
         }
 

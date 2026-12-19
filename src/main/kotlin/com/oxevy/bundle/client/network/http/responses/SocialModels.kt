@@ -1,0 +1,69 @@
+package com.oxevy.bundle.client.network.http.responses
+
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable(with = RelationshipKind.Serializer::class)
+enum class RelationshipKind(val serializedName: String) {
+    Friend("friend"),
+    BestFriend("best_friend"),
+    Unknown("unknown");
+
+    internal object Serializer : KSerializer<RelationshipKind> by ApiEnumSerializer(
+        "RelationshipKind",
+        RelationshipKind.entries,
+        Unknown,
+        RelationshipKind::serializedName,
+    )
+}
+
+@Serializable(with = PlayerStatus.Serializer::class)
+enum class PlayerStatus(val serializedName: String) {
+    Online("online"),
+    Offline("offline"),
+    Unknown("unknown");
+
+    internal object Serializer : KSerializer<PlayerStatus> by ApiEnumSerializer(
+        "PlayerStatus",
+        PlayerStatus.entries,
+        Unknown,
+        PlayerStatus::serializedName,
+    )
+}
+
+@Serializable
+data class PlayerStatusBody(val status: PlayerStatus)
+
+@Serializable
+data class LinkedAccountInfo(
+    val provider: String,
+    @SerialName("provider_user_id") val providerUserId: String,
+    val username: String? = null,
+    @SerialName("linked_at") val linkedAt: String,
+)
+
+@Serializable
+data class StartLinkResponse(val url: String)
+
+@Serializable
+data class Friend(
+    val player: String,
+    val kind: RelationshipKind,
+    val since: String,
+    val online: Boolean = false,
+    val status: PlayerStatus = PlayerStatus.Unknown,
+)
+
+@Serializable
+data class FriendRequest(
+    val id: Int,
+    val player: String,
+    @SerialName("created_at") val createdAt: String,
+)
+
+@Serializable
+data class BlockedPlayer(
+    val player: String,
+    val since: String,
+)

@@ -1,5 +1,6 @@
 package me.alpha432.oxevy.util.render;
 
+//? if < 26.3 {
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -32,7 +33,6 @@ public class ShaderUtil {
     private static ShaderProgram stripesShader;
     private static ShaderProgram snowShader;
     private static ShaderProgram copyShader;
-    private static ShaderProgram skyShader;
     private static boolean initialized = false;
 
     private static int glErrorLogBudget = 20;
@@ -54,7 +54,6 @@ public class ShaderUtil {
             smokeShader = new ShaderProgram("oxevy", "hand/smoke");
             stripesShader = new ShaderProgram("oxevy", "hand/stripes");
             snowShader = new ShaderProgram("oxevy", "hand/snow");
-            try { skyShader = new ShaderProgram("oxevy", "sky/sky"); } catch (Exception e) { Oxevy.LOGGER.warn("[SkyShader] failed to compile, falling back to flat color", e); skyShader = null; }
             copyShader = new ShaderProgram(
                 "#version 330 core\n" +
                 "layout(location = 0) in vec3 Position;\n" +
@@ -258,48 +257,6 @@ public class ShaderUtil {
 
     public static boolean isInitialized() { return initialized; }
 
-    public static ShaderProgram getSkyShader() { return skyShader; }
-
-    public static void renderSkyShader(float time, int topColor, int horizonColor, int bottomColor, float starDensity, float starBrightness) {
-        if (skyShader == null) return;
-        ensureQuad();
-        int w = getFramebufferWidth();
-        int h = getFramebufferHeight();
-        if (w <= 0 || h <= 0) return;
-
-        int[] prevViewport = new int[4];
-        GL11.glGetIntegerv(GL30.GL_VIEWPORT, prevViewport);
-
-        GlStateManager._disableDepthTest();
-        GlStateManager._disableBlend();
-
-        skyShader.bind();
-        skyShader.setUniform1f("time", time);
-        skyShader.setUniform2f("resolution", (float) w, (float) h);
-        skyShader.setUniform3f("topColor",
-            (topColor >> 16 & 0xFF) / 255.0f,
-            (topColor >> 8 & 0xFF) / 255.0f,
-            (topColor & 0xFF) / 255.0f);
-        skyShader.setUniform3f("horizonColor",
-            (horizonColor >> 16 & 0xFF) / 255.0f,
-            (horizonColor >> 8 & 0xFF) / 255.0f,
-            (horizonColor & 0xFF) / 255.0f);
-        skyShader.setUniform3f("bottomColor",
-            (bottomColor >> 16 & 0xFF) / 255.0f,
-            (bottomColor >> 8 & 0xFF) / 255.0f,
-            (bottomColor & 0xFF) / 255.0f);
-        skyShader.setUniform1f("starDensity", starDensity);
-        skyShader.setUniform1f("starBrightness", starBrightness);
-
-        GL11.glViewport(0, 0, w, h);
-        GL30.glBindVertexArray(quadVao);
-        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
-        GL30.glBindVertexArray(0);
-        skyShader.unbind();
-
-        GlStateManager._enableDepthTest();
-        GL30.glViewport(prevViewport[0], prevViewport[1], prevViewport[2], prevViewport[3]);
-    }
     public static ShaderProgram getChromaShader() { return chromaShader; }
     public static ShaderProgram getSolidShader() { return solidShader; }
     public static ShaderProgram getGlowShader() { return glowShader; }
@@ -420,3 +377,92 @@ public class ShaderUtil {
         public void delete() { GL20.glDeleteProgram(this.programId); }
     }
 }
+//?} else {
+/*
+import java.awt.Color;
+import org.joml.Vector2f;
+
+public class ShaderUtil {
+    public static void initShadersIfNeeded() {
+    }
+
+    public static void ensureFramebuffers() {
+    }
+
+    public static void destroyFramebuffers() {
+    }
+
+    public static void renderShaderEffect(ShaderProgram shader, Runnable uniformSetter) {
+    }
+
+    public static float getGameTime() {
+        return (float) System.nanoTime() / 1_000_000_000f;
+    }
+
+    public static boolean isInitialized() {
+        return false;
+    }
+
+    public static ShaderProgram getChromaShader() {
+        return null;
+    }
+
+    public static ShaderProgram getSolidShader() {
+        return null;
+    }
+
+    public static ShaderProgram getGlowShader() {
+        return null;
+    }
+
+    public static ShaderProgram getSmokeShader() {
+        return null;
+    }
+
+    public static ShaderProgram getStripesShader() {
+        return null;
+    }
+
+    public static ShaderProgram getSnowShader() {
+        return null;
+    }
+
+    public static class ShaderProgram {
+        public ShaderProgram(String namespace, String name) {
+        }
+
+        public ShaderProgram(String vertexSource, String fragmentSource, boolean inline) {
+        }
+
+        public void bind() {
+        }
+
+        public void unbind() {
+        }
+
+        public void setUniform1i(String name, int value) {
+        }
+
+        public void setUniform1f(String name, float value) {
+        }
+
+        public void setUniform2f(String name, float x, float y) {
+        }
+
+        public void setUniform2f(String name, Vector2f vec) {
+        }
+
+        public void setUniform3f(String name, float x, float y, float z) {
+        }
+
+        public void setUniform3f(String name, Color c) {
+        }
+
+        public void setUniformBool(String name, boolean value) {
+        }
+
+        public void delete() {
+        }
+    }
+}
+*///?}

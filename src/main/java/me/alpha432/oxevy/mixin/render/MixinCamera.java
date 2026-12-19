@@ -25,6 +25,7 @@ public abstract class MixinCamera {
     @Shadow
     protected abstract void setRotation(float yaw, float pitch);
 
+    //? if < 26.3 {
     @Inject(method = "setup", at = @At("RETURN"))
     private void onSetup(Level level, Entity entity, boolean detached, boolean thirdPerson, float partialTicks, CallbackInfo ci) {
         FreeCam freecam = Oxevy.moduleManager.getModuleByClass(FreeCam.class);
@@ -40,4 +41,22 @@ public abstract class MixinCamera {
             setRotation(freelook.getCamYaw(), freelook.getCamPitch());
         }
     }
+    //?} else {
+    /*
+    @Inject(method = {"setupPerspective", "setupOrtho"}, at = @At("RETURN"))
+    private void onSetup(CallbackInfo ci) {
+        FreeCam freecam = Oxevy.moduleManager.getModuleByClass(FreeCam.class);
+        if (freecam.isEnabled()) {
+            this.detached = true;
+            setPosition(freecam.getCamPos(1.0f));
+            setRotation(freecam.getCamYaw(), freecam.getCamPitch());
+            return;
+        }
+
+        FreeLookModule freelook = Oxevy.moduleManager.getModuleByClass(FreeLookModule.class);
+        if (freelook.isEnabled() && freelook.mode.getValue() == FreeLookModule.Mode.Camera) {
+            setRotation(freelook.getCamYaw(), freelook.getCamPitch());
+        }
+    }
+    *///?}
 }

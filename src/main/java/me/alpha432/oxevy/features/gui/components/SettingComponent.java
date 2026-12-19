@@ -1,6 +1,9 @@
 package me.alpha432.oxevy.features.gui.components;
 
 import me.alpha432.oxevy.features.settings.Setting;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 
@@ -14,6 +17,9 @@ public class SettingComponent {
         this.setting = setting;
     }
     
+    //? if >= 26.3
+    //public void render(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
+    //? if < 26.3
     public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
     }
     

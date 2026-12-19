@@ -3,6 +3,7 @@ package me.alpha432.oxevy.features.modules.misc;
 import me.alpha432.oxevy.features.commands.Command;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.ScreenUtil;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
@@ -72,7 +73,7 @@ public class AutoReconnect extends Module {
         pendingReconnect = false;
 
         ConnectScreen.startConnecting(
-            mc.screen,
+            ScreenUtil.current(),
             mc,
             ServerAddress.parseString(lastServer.ip),
             lastServer,

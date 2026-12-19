@@ -1,9 +1,9 @@
 package me.alpha432.oxevy.util.inventory.strategy;
 
+import me.alpha432.oxevy.util.InventoryCompat;
 import me.alpha432.oxevy.util.inventory.InventoryUtil;
 import me.alpha432.oxevy.util.inventory.Result;
 import me.alpha432.oxevy.util.inventory.ResultType;
-import net.minecraft.world.inventory.ClickType;
 
 public final class InventoryStrategy implements SwapStrategy {
     public static final InventoryStrategy INSTANCE = new InventoryStrategy();
@@ -16,7 +16,7 @@ public final class InventoryStrategy implements SwapStrategy {
         if (result.type() != ResultType.INVENTORY && result.type() != ResultType.HOTBAR)
             return false;
         int slot = inventorySlot(result);
-        InventoryUtil.click(slot, InventoryUtil.selected(), ClickType.SWAP);
+        InventoryUtil.click(slot, InventoryUtil.selected(), InventoryCompat.Click.SWAP);
         return true;
     }
 

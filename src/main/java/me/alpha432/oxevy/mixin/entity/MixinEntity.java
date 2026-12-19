@@ -3,6 +3,7 @@ package me.alpha432.oxevy.mixin.entity;
 import me.alpha432.oxevy.Oxevy;
 import me.alpha432.oxevy.features.modules.client.NickChangerModule;
 import me.alpha432.oxevy.features.modules.movement.NoPushModule;
+import me.alpha432.oxevy.features.modules.render.ShadersModule;
 import me.alpha432.oxevy.features.modules.render.TrueSightModule;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -45,5 +46,13 @@ public abstract class MixinEntity {
         if (noPush != null && noPush.isEnabled()) {
             ci.cancel();
         }
+    }
+
+    @Inject(method = "isCurrentlyGlowing()Z", at = @At("RETURN"), cancellable = true)
+    private void oxevy$selectedForShaders(CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValueZ()) return;
+        if (Oxevy.moduleManager == null) return;
+        ShadersModule shaders = Oxevy.moduleManager.getModuleByClass(ShadersModule.class);
+        if (shaders != null && shaders.shouldRender((Entity) (Object) this)) cir.setReturnValue(true);
     }
 }

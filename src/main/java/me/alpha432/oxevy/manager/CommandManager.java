@@ -44,6 +44,7 @@ public class CommandManager extends Feature implements Jsonable {
         register(new TempDCommand());
         register(new OxevyUsersCommand());
         register(new MacroCommand());
+        register(new AiCommand());
 
         LOGGER.info("Registered {} commands", commandList.size());
         Oxevy.configManager.addConfig(this);

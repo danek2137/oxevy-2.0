@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import me.alpha432.oxevy.Oxevy;
 import me.alpha432.oxevy.features.Feature;
 import me.alpha432.oxevy.features.settings.Bind;
 import me.alpha432.oxevy.features.settings.EnumConverter;
@@ -33,6 +34,7 @@ public class ConfigManager {
 
     private final List<Jsonable> jsonables = new LinkedList<>();
     private String currentConfig = "default";
+    private volatile boolean contextProfileActive;
 
     public ConfigManager() {
         loadCurrentConfigName();
@@ -84,6 +86,15 @@ public class ConfigManager {
         return currentConfig;
     }
 
+    /** True while a per-context profile is applied; keeps the global modules.json untouched. */
+    public void setContextProfileActive(boolean active) {
+        this.contextProfileActive = active;
+    }
+
+    public boolean isContextProfileActive() {
+        return this.contextProfileActive;
+    }
+
     public List<String> listConfigs() {
         if (!CONFIGS_PATH.toFile().exists()) return List.of("default");
         try (Stream<Path> dirs = Files.list(CONFIGS_PATH)) {
@@ -100,6 +111,16 @@ public class ConfigManager {
     }
 
     public boolean saveProfile(String name) {
+        return saveProfile(name, true);
+    }
+
+    /** Saves a profile without switching the active config (used when creating a context binding). */
+    public boolean saveProfileWithoutSwitching(String name) {
+        return saveProfile(name, false);
+    }
+
+    private boolean saveProfile(String name, boolean makeCurrent) {
+        if (name == null) return false;
         name = name.trim().toLowerCase();
         if (!isValidName(name)) return false;
         mkdirs();
@@ -111,8 +132,10 @@ public class ConfigManager {
                 if (fn == null || fn.isEmpty()) continue;
                 Files.writeString(configDir.resolve(fn), GSON.toJson(jsonable.toJson()));
             }
-            currentConfig = name;
-            saveCurrentConfigName();
+            if (makeCurrent) {
+                currentConfig = name;
+                saveCurrentConfigName();
+            }
             return true;
         } catch (IOException e) {
             LOGGER.error("Failed to save profile '{}'", name, e);
@@ -163,6 +186,9 @@ public class ConfigManager {
             if (currentConfig.equals(name)) {
                 currentConfig = "default";
                 saveCurrentConfigName();
+            }
+            if (Oxevy.contextConfigManager != null) {
+                Oxevy.contextConfigManager.onProfileDeleted(name);
             }
             return true;
         } catch (IOException e) {
@@ -249,6 +275,16 @@ public class ConfigManager {
                 }
             }
             if (CURRENT_FILE.toFile().exists()) Files.deleteIfExists(CURRENT_FILE);
+            Path contextPath = BASE_PATH.resolve("context-configs");
+            if (contextPath.toFile().exists()) {
+                try (Stream<Path> files = Files.walk(contextPath)) {
+                    files.sorted(java.util.Comparator.reverseOrder())
+                            .forEach(p -> {
+                                try { Files.deleteIfExists(p); } catch (IOException ignored) {}
+                            });
+                }
+            }
+            if (Oxevy.contextConfigManager != null) Oxevy.contextConfigManager.clearAll();
         } catch (IOException e) {
             LOGGER.error("Failed to wipe configs", e);
         }
@@ -284,6 +320,8 @@ public class ConfigManager {
         }
         for (Jsonable jsonable : jsonables) {
             try {
+                // A bound context owns module settings; never let them overwrite the global profile.
+                if (contextProfileActive && "modules.json".equals(jsonable.getFileName())) continue;
                 Files.writeString(configDir.resolve(jsonable.getFileName()), GSON.toJson(jsonable.toJson()));
             } catch (Throwable e) {
                 LOGGER.error("Failed to write to file", e);
@@ -408,7 +446,10 @@ public class ConfigManager {
                 try {
                     EnumConverter converter = new EnumConverter(setting.getValue().getClass());
                     Enum value = converter.doBackward(element);
-                    setting.setValue(value);
+                    // stale/unknown enum name in an old profile -> keep the constructor default
+                    // instead of storing null (which crashes render/tick code on getValue().ordinal())
+                    if (value != null) setting.setValue(value);
+                    else LOGGER.warn("Unknown enum value {} for {}.{}, keeping default", element, feature.getName(), setting.getName());
                 } catch (Exception exception) {
                     LOGGER.error("Error parsing enum for {}.{}: {}", feature.getName(), setting.getName(), exception);
                 }

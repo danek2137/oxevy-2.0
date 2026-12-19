@@ -655,16 +655,6 @@ const App = memo(function App() {
           <FooterLinks />
         </div>
 
-        {/* Cosmetics button in bottom-right corner. Its .tilt carrier takes the
-            3D cursor-following rotation; see the shared effect in App. */}
-        <div className="cosmetics-corner">
-          <div className="tilt">
-            <MenuButton
-              button={cosmeticsButton}
-              onClick={handleButtonClick}
-            />
-          </div>
-        </div>
       </div>
 
       {/* Accounts / Cosmetics - embedded as an overlay frame on top of the

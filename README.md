@@ -7,7 +7,7 @@
 **THIS PROJECT IS IN BETA**
 
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-7.3.4-blue.svg)](https://github.com/danek2137/oxevy-2.0/releases)
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11-brightgreen.svg)](https://www.minecraft.net/)
 [![Fabric](https://img.shields.io/badge/Fabric-loader-orange.svg)](https://fabricmc.net/)
@@ -68,6 +68,96 @@ to each [release](https://github.com/danek2137/oxevy-2.0/releases).
 - **Modules** combat, movement, render, HUD, misc and client modules with
  keybinds, friends and profiles.
 - **Cosmetics** capes, skins and head accessories, rendered on your player.
+- **AI via MCP** ask an AI assistant in-game through any
+ [Model Context Protocol](https://modelcontextprotocol.io) server. See below.
+
+## AI via MCP (how to connect)
+
+The **AI** module (Client category) is a **MCP client over stdio**. It spawns
+any MCP server you configure, speaks the standard JSON-RPC handshake
+(`initialize` → `notifications/initialized` → `tools/list`), and then calls a
+tool with your prompt when you use the `.ai` command. Replies print in chat.
+
+### 1. Connect (in game)
+
+Open the ClickGUI (**Right Shift** → *Client* → *AI*) and set:
+
+| Setting | What it does | Example |
+|---|---|---|
+| `Command` | The MCP server command to spawn (stdio transport) | `claude mcp serve` |
+| `Tool` | The tool to call with your prompt (default `chat`). If the tool is missing, the first tool with a string prompt field is used | `chat` |
+
+### 2. Example connections
+
+**Claude Code as the MCP server** (default, needs the `claude` CLI on PATH):
+
+```
+Command:  claude mcp serve
+Tool:     chat
+```
+
+```
+.ai what is the best crystal pvp strategy
+```
+
+**Any stdio MCP server** works the same way. Examples:
+
+```
+Command:  npx -y @modelcontextprotocol/server-memory
+Tool:     (auto: first string tool)
+```
+
+```
+.ai store this fact: my base is at 1200 64 -450
+```
+
+```
+Command:  node /home/danek/my-mcp-server/server.js
+Tool:     ask
+```
+
+If your own server exposes a tool like this:
+
+```json
+{
+  "name": "ask",
+  "inputSchema": {
+    "type": "object",
+    "properties": { "prompt": { "type": "string" } }
+  }
+}
+```
+
+then `.ai hello there` sends `tools/call` with `{"prompt": "hello there"}`
+(the module finds the first string property of the tool's schema
+automatically and uses it as the prompt argument).
+
+### 3. What happens under the hood
+
+```
+Oxevy                          MCP server
+  │  ── initialize ──────────────▶
+  │  ◀─ capabilities, serverInfo ─
+  │  ── notifications/initialized▶
+  │  ── tools/list ───────────────▶
+  │  ◀─ tools ────────────────────
+  │  ── tools/call {prompt} ─────▶   (.ai <prompt>)
+  │  ◀─ content[] text ───────────
+```
+
+- Everything runs on a background thread; the game never blocks.
+- Server → client requests (`ping`, sampling) get a polite
+ "method not supported" response.
+- The process is killed on module disable and restarted on the next `.ai`.
+
+### 4. Troubleshooting
+
+| Chat says | Meaning |
+|---|---|
+| `AI error: MCP server exposes no tools` | Handshake worked, but the server has no tools to call |
+| `AI error: MCP server did not answer initialize within 30s` | The command failed to start or the server is slow (npx download). Try again once installed |
+| `AI error: {"code":-32601,...}` | The `Tool` name is wrong — check spelling, or leave `chat` for auto-pick |
+| Command not found | The command binary is not on the game's PATH — use an absolute path in `Command` |
 
 ## Building (developers)
 
@@ -88,6 +178,10 @@ Cross-version builds from a checkout (per-version profiles live in `versions/`):
 `libs/` must contain the `mcef-modern` jar (used for compile-time API access
 only it is *not* nested into the output jar).
 
+On Linux, the build also compiles and bundles the native MPRIS music bridge;
+building it requires CMake, a C++17 compiler, `pkg-config`, and the D-Bus
+development headers (`dbus-1`).
+
 ## Preview
 
 ### OyVey-ported
@@ -100,5 +194,11 @@ only it is *not* nested into the output jar).
 made by
 Built with: ChatGPT • DeepSeek • OpenCode • Gemini • Cursor
 ## License
-[MIT](LICENSE)
+[GPL-3.0-only with the Minecraft Linking Exception](LICENSE). See [NOTICE](NOTICE) for third-party attributions.
+
+### Oxevy bundle main-menu code
+The Oxevy bundle main-menu and interactive menu code is Copyright (c) Polyfrost
+and licensed under GPL-3.0 with the Minecraft Linking Exception. See NOTICE for
+the original source attribution.
+
 ### orginaly based on OyVey-ported

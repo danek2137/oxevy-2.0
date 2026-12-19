@@ -10,13 +10,13 @@ import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
 import me.alpha432.oxevy.manager.CommandManager;
 import me.alpha432.oxevy.util.BuildConfig;
+import me.alpha432.oxevy.util.ScreenUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.io.FileReader;
@@ -45,7 +45,7 @@ public class MacroModule extends Module {
         public String name;
         public MacroType type;
         public String value;      // Command, GUI name, or message
-        public int keybind;       // GLFW key code
+        public int keybind;       // version-specific key code
         public boolean enabled;
 
         public Macro(String name, MacroType type, String value, int keybind) {
@@ -122,9 +122,14 @@ public class MacroModule extends Module {
      */
     private final Set<Integer> pressedKeys = ConcurrentHashMap.newKeySet();
 
+    //? if >= 26.3 {
+    /*private static boolean keyDown(int key) { return InputConstants.isKeyDown(key); }
+    *///?} else {
+    private static boolean keyDown(int key) { return InputConstants.isKeyDown(mc.getWindow(), key); }
+    //?}
+
     private boolean isKeyJustPressed(int keyCode) {
-        long window = Minecraft.getInstance().getWindow().handle();
-        boolean isDown = GLFW.glfwGetKey(window, keyCode) == GLFW.GLFW_PRESS;
+        boolean isDown = keyDown(keyCode);
 
         if (isDown && !pressedKeys.contains(keyCode)) {
             pressedKeys.add(keyCode);
@@ -148,7 +153,7 @@ public class MacroModule extends Module {
         // "clicked" when the player interacts with the sign.
         // We block this by checking the current screen.
         if (blockSignExploit.getValue()) {
-            Screen currentScreen = mc.screen;
+            Screen currentScreen = ScreenUtil.current();
             if (currentScreen != null) {
                 String screenName = currentScreen.getClass().getSimpleName();
                 // Block execution if in sign editor, book editor, or chat screen
@@ -176,9 +181,11 @@ public class MacroModule extends Module {
                 case GUI -> {
                     String gui = macro.value.toLowerCase();
                     switch (gui) {
+                        //? if = 1.21.11 {
                         case "clickgui" -> me.alpha432.oxevy.features.gui.WebClickGuiScreen.open();
                         case "mainmenu" -> me.alpha432.oxevy.features.gui.WebMainMenuScreen.open();
-                        case "settings" -> mc.setScreen(new me.alpha432.oxevy.features.gui.OxevySettingsScreen());
+                        //?}
+                        case "settings" -> ScreenUtil.open(new me.alpha432.oxevy.features.gui.OxevySettingsScreen());
                         default -> Command.sendMessage("{red}[Macros] Unknown GUI: {}", gui);
                     }
                 }
@@ -307,7 +314,7 @@ public class MacroModule extends Module {
     }
 
     /**
-     * Convert key name to GLFW key code.
+     * Convert key name to the current version's key code.
      */
     public static int keyNameToCode(String keyName) {
         if (keyName == null || keyName.isEmpty()) return -1;
@@ -319,7 +326,7 @@ public class MacroModule extends Module {
     }
 
     /**
-     * Convert GLFW key code to display name.
+     * Convert the current version's key code to display name.
      */
     public static String keyCodeToName(int keyCode) {
         if (keyCode <= 0) return "None";

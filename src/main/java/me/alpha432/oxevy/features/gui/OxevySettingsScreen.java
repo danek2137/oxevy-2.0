@@ -9,13 +9,15 @@ import me.alpha432.oxevy.util.render.AnimationUtil;
 import me.alpha432.oxevy.util.render.CustomFont;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.awt.Color;
 import java.util.ArrayList;
@@ -44,7 +46,6 @@ public class OxevySettingsScreen extends Screen {
     private static final int SIDEBAR_WIDTH = 90;
     private static final int MODULE_WIDTH = 130;
 
-    private static final String HUD_EDITOR_ICON = "⚙";
     private static final String CONFIG_ICON = "💾";
     private static final int ICON_BTN_SIZE = 14;
     private static final int ICON_BTN_PAD = 6;
@@ -79,6 +80,9 @@ public class OxevySettingsScreen extends Screen {
     }
 
     @Override
+    //? if >= 26.3
+    //public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    //? if < 26.3
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         openAnimation = AnimationUtil.animate(openAnimation, 1.0f, 0.15f, AnimationUtil.Easing.EASE_OUT);
 
@@ -92,7 +96,7 @@ public class OxevySettingsScreen extends Screen {
         RenderUtil.rect(context, x, y, x + WIDTH, y + HEIGHT, 0xFF121212);
         RenderUtil.rect(context, x, y, x + WIDTH, y + 2, ClickGuiModule.getInstance().color.getValue().getRGB());
 
-        // Config save button (top-right, left of HUD button)
+        // Config save button (top-right)
         int cfgBtnX = x + WIDTH - 2 * ICON_BTN_PAD - 2 * ICON_BTN_SIZE;
         int cfgBtnY = y + ICON_BTN_PAD;
         boolean cfgBtnHover = mouseX >= cfgBtnX && mouseX <= cfgBtnX + ICON_BTN_SIZE && mouseY >= cfgBtnY && mouseY <= cfgBtnY + ICON_BTN_SIZE;
@@ -100,17 +104,7 @@ public class OxevySettingsScreen extends Screen {
         RenderUtil.rect(context, cfgBtnX, cfgBtnY, cfgBtnX + ICON_BTN_SIZE, cfgBtnY + ICON_BTN_SIZE, cfgBtnBg);
         RenderUtil.rect(context, cfgBtnX, cfgBtnY, cfgBtnX + ICON_BTN_SIZE, cfgBtnY + ICON_BTN_SIZE, 0x33FFFFFF, 1.0f);
         int cfgIconColor = cfgBtnHover ? 0xFFFFFFFF : 0xFFBBBBBB;
-        context.drawString(CustomFont.font(), CONFIG_ICON, cfgBtnX + 4, cfgBtnY + 3, cfgIconColor);
-
-        // HUD editor quick button (top-right)
-        int btnX = x + WIDTH - ICON_BTN_PAD - ICON_BTN_SIZE;
-        int btnY = y + ICON_BTN_PAD;
-        boolean btnHover = mouseX >= btnX && mouseX <= btnX + ICON_BTN_SIZE && mouseY >= btnY && mouseY <= btnY + ICON_BTN_SIZE;
-        int btnBg = btnHover ? 0x33FFFFFF : 0x22FFFFFF;
-        RenderUtil.rect(context, btnX, btnY, btnX + ICON_BTN_SIZE, btnY + ICON_BTN_SIZE, btnBg);
-        RenderUtil.rect(context, btnX, btnY, btnX + ICON_BTN_SIZE, btnY + ICON_BTN_SIZE, 0x33FFFFFF, 1.0f);
-        int iconColor = btnHover ? 0xFFFFFFFF : 0xFFBBBBBB;
-        context.drawString(CustomFont.font(), HUD_EDITOR_ICON, btnX + 4, btnY + 3, iconColor);
+        GuiPortCompat.text(context, CustomFont.font(), CONFIG_ICON, cfgBtnX + 4, cfgBtnY + 3, cfgIconColor);
 
         // Sidebar (Categories)
         RenderUtil.rect(context, x, y + 2, x + SIDEBAR_WIDTH, y + HEIGHT, 0xFF181818);
@@ -125,8 +119,8 @@ public class OxevySettingsScreen extends Screen {
             }
 
             String icon = getCategoryIcon(cat);
-            context.drawString(CustomFont.font(), icon, x + 8, categoryY, textColor);
-            context.drawString(CustomFont.font(), cat.getName(), x + 25, categoryY, textColor);
+            GuiPortCompat.text(context, CustomFont.font(), icon, x + 8, categoryY, textColor);
+            GuiPortCompat.text(context, CustomFont.font(), cat.getName(), x + 25, categoryY, textColor);
             categoryY += 20;
         }
 
@@ -155,7 +149,7 @@ public class OxevySettingsScreen extends Screen {
                     RenderUtil.rect(context, moduleX + 5, moduleY - 2, moduleX + 7, moduleY + 12, c);
                 }
 
-                context.drawString(CustomFont.font(), mod.getDisplayName(), moduleX + 10, moduleY, textColor);
+                GuiPortCompat.text(context, CustomFont.font(), mod.getDisplayName(), moduleX + 10, moduleY, textColor);
                 moduleY += 18;
             }
             maxModuleScroll = Math.max(0, moduleY - (y + HEIGHT) + 20);
@@ -165,7 +159,7 @@ public class OxevySettingsScreen extends Screen {
         int settingsX = moduleX + MODULE_WIDTH;
         int settingsAreaHeight = HEIGHT - 30;
         if (selectedModule != null) {
-            context.drawString(CustomFont.font(), selectedModule.getDisplayName() + " Settings", settingsX + 15, y + 15, 0xFFAAAAAA);
+            GuiPortCompat.text(context, CustomFont.font(), selectedModule.getDisplayName() + " Settings", settingsX + 15, y + 15, 0xFFAAAAAA);
 
             int settingY = y + 32 - settingsScrollOffset;
             maxSettingsScroll = 0;
@@ -182,14 +176,17 @@ public class OxevySettingsScreen extends Screen {
             maxSettingsScroll = Math.max(0, settingY - (y + settingsAreaHeight) - 35);
         } else {
             String text = "Select a module to view settings";
-            context.drawString(CustomFont.font(), text,
+            GuiPortCompat.text(context, CustomFont.font(), text,
                 settingsX + (WIDTH - SIDEBAR_WIDTH - MODULE_WIDTH - CustomFont.font().width(text)) / 2,
                 y + HEIGHT / 2,
                 0xFF444444
             );
         }
 
-        super.render(context, mouseX, mouseY, delta);
+    //? if >= 26.3
+    //super.extractRenderState(context, mouseX, mouseY, delta);
+    //? if < 26.3
+    super.render(context, mouseX, mouseY, delta);
     }
 
     @Override
@@ -216,15 +213,7 @@ public class OxevySettingsScreen extends Screen {
         int cfgBtnX = x + WIDTH - ICON_BTN_PAD * 3 - ICON_BTN_SIZE * 2;
         int cfgBtnY = y + ICON_BTN_PAD;
         if (button == 0 && mouseX >= cfgBtnX && mouseX <= cfgBtnX + ICON_BTN_SIZE && mouseY >= cfgBtnY && mouseY <= cfgBtnY + ICON_BTN_SIZE) {
-            mc.setScreen(new ConfigsScreen());
-            return true;
-        }
-
-        // HUD editor quick button
-        int btnX = x + WIDTH - ICON_BTN_PAD - ICON_BTN_SIZE;
-        int btnY = y + ICON_BTN_PAD;
-        if (button == 0 && mouseX >= btnX && mouseX <= btnX + ICON_BTN_SIZE && mouseY >= btnY && mouseY <= btnY + ICON_BTN_SIZE) {
-            mc.setScreen(HudEditorScreen.getInstance());
+            GuiPortCompat.setScreen(mc, new ConfigsScreen());
             return true;
         }
 
@@ -333,7 +322,7 @@ public class OxevySettingsScreen extends Screen {
         int key = input.key();
 
         if (listeningBindSetting != null) {
-            listeningBindSetting.setValue(key == GLFW.GLFW_KEY_ESCAPE ? Bind.none() : new Bind(key));
+            listeningBindSetting.setValue(key == GuiPortCompat.KEY_ESCAPE ? Bind.none() : new Bind(key));
             listeningBindSetting = null;
             for (SettingComponent comp : settingComponents.values()) {
                 if (comp instanceof BindComponent bc) bc.stopListening();
@@ -342,9 +331,9 @@ public class OxevySettingsScreen extends Screen {
         }
 
         if (focusedStringSetting != null) {
-            if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+            if (key == GuiPortCompat.KEY_ESCAPE || key == GuiPortCompat.KEY_ENTER || key == GuiPortCompat.KEY_KP_ENTER) {
                 focusedStringSetting = null;
-            } else if (key == GLFW.GLFW_KEY_BACKSPACE) {
+            } else if (key == GuiPortCompat.KEY_BACKSPACE) {
                 String s = focusedStringSetting.getValue();
                 if (!s.isEmpty()) focusedStringSetting.setValue(s.substring(0, s.length() - 1));
             }
@@ -355,7 +344,7 @@ public class OxevySettingsScreen extends Screen {
             if (comp.isCapturingInput() && comp.keyPressed(input)) return true;
         }
 
-        if (key == GLFW.GLFW_KEY_ESCAPE) {
+        if (key == GuiPortCompat.KEY_ESCAPE) {
             this.onClose();
             return true;
         }
@@ -396,7 +385,7 @@ public class OxevySettingsScreen extends Screen {
     }
 
     public static void open() {
-        mc.setScreen(new OxevySettingsScreen());
+        GuiPortCompat.setScreen(mc, new OxevySettingsScreen());
     }
 }
 

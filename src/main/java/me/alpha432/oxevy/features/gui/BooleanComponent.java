@@ -5,6 +5,9 @@ import me.alpha432.oxevy.features.settings.Setting;
 import me.alpha432.oxevy.util.render.CustomFont;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
 
 import java.awt.Color;
@@ -18,6 +21,9 @@ public class BooleanComponent extends SettingComponent {
         super(setting, x, y, width, height);
     }
     @Override
+    //? if >= 26.3
+    //public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    //? if < 26.3
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         boolean val = (Boolean) setting.getValue();
         boolean hovered = isHovered(mouseX, mouseY);
@@ -45,7 +51,7 @@ public class BooleanComponent extends SettingComponent {
         float p = animProgress * animProgress * (3f - 2f * animProgress);
 
         RenderUtil.rect(context, x, y, x + width, y + height, hovered ? 0xFF1E1E30 : 0xFF1A1A28);
-        context.drawString(CustomFont.font(), setting.getName(), x + 6, y + (height - 8) / 2, 0xFFE6E6E6);
+        GuiPortCompat.text(context, CustomFont.font(), setting.getName(), x + 6, y + (height - 8) / 2, 0xFFE6E6E6);
 
         int trackWidth = 22;
         int trackHeight = 10;

@@ -6,6 +6,7 @@ import com.google.gson.JsonPrimitive;
 import com.mojang.blaze3d.platform.InputConstants;
 import me.alpha432.oxevy.util.traits.Util;
 import net.minecraft.client.input.KeyEvent;
+//? if < 26.3
 import org.lwjgl.glfw.GLFW;
 
 public class Bind implements Util {
@@ -38,7 +39,11 @@ public class Bind implements Util {
     }
 
     public boolean isDown() {
+        //? if >= 26.3 {
+        /*return !this.isEmpty() && InputConstants.isKeyDown(this.getKey());
+        *///?} else {
         return !this.isEmpty() && GLFW.glfwGetKey(mc.getWindow().handle(), this.getKey()) == 1;
+        //?}
     }
 
     private String capitalise(String str) {

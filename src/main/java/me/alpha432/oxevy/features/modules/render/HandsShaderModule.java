@@ -87,7 +87,11 @@ public class HandsShaderModule extends Module {
 
         float time = ShaderUtil.getGameTime();
 
+        //? if >= 26.3 {
+        /*RenderTarget mainTarget = mc.gameRenderer.mainRenderTarget();
+        *///?} else {
         RenderTarget mainTarget = mc.getMainRenderTarget();
+        //?}
         if (mainTarget == null) return;
         Vector2f resolution = new Vector2f(mainTarget.width, mainTarget.height);
 

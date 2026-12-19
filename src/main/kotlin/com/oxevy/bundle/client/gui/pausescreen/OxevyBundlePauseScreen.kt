@@ -1,0 +1,364 @@
+@file:OptIn(ExperimentalOneConfigUiApi::class)
+
+package com.oxevy.bundle.client.gui.pausescreen
+
+import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.compose.host.BackStack
+import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
+import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
+import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
+import com.oxevy.bundle.compat.replay.ReplayProviders
+import com.oxevy.bundle.client.OxevyBundlePauseConfig
+import me.alpha432.oxevy.gui.OxevyUiIntegration
+import com.oxevy.bundle.client.gui.screens.worldoptions.WorldOptions
+import com.oxevy.bundle.client.gui.screens.worldoptions.WorldOptionsPlatform
+import com.oxevy.bundle.client.social.SocialOverlay
+import com.oxevy.bundle.client.utils.ClientPlatform
+import com.oxevy.bundle.privacy.PrivacyConsent
+//? if > 1.8.9 {
+import java.nio.file.Path
+import com.oxevy.bundle.client.gui.screens.packs.PackDrops
+//?}
+
+//? if > 1.8.9 {
+import net.minecraft.client.gui.screens.PauseScreen
+import net.minecraft.network.chat.Component
+//?} else {
+/*import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
+import net.minecraft.client.resource.language.I18n
+*///?}
+
+//? if >= 26.1 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor
+*///?} elif > 1.8.9 {
+import net.minecraft.client.gui.GuiGraphics
+//?}
+
+//? if >= 1.21.10 {
+import net.minecraft.client.input.MouseButtonEvent
+//?}
+
+class OxevyBundlePauseScreen(
+    val vanilla: PauseScreen,
+    private val style: PauseScreenStyle,
+    customizing: Boolean = false,
+    internal val fromVanilla: Boolean = false,
+) : OneConfigComposeScreen(previous = null, renderMode = OneConfigComposeScreen.RenderMode.Continuous) {
+    internal val capture = PauseCapture(vanilla)
+    internal val stepBack = style == PauseScreenStyle.STEP_BACK || style == PauseScreenStyle.STEP_BACK_FLAT
+    internal val classic = style == PauseScreenStyle.CLASSIC
+    internal val stages: Boolean get() = style == PauseScreenStyle.STEP_BACK && (!Motion.reduced || OxevyBundlePauseConfig.spotlightCameraPan)
+    internal var staged by mutableStateOf(false)
+        private set
+    internal var moreOpen by mutableStateOf(false)
+    internal var moreLinked by mutableStateOf(false)
+    internal var customizeOpen by mutableStateOf(customizing)
+    internal var settingsOpen by mutableStateOf(false)
+        private set
+    internal var playerPreview by mutableStateOf(style != PauseScreenStyle.STEP_BACK_FLAT || OxevyBundlePauseConfig.flatPausePlayerPreview)
+    private var decided = false
+    internal var resumeBounds = Rect.Zero
+    private var resumeArmed = false
+    private var resumed = false
+
+    private fun overResume(): Boolean = resumeBounds.contains(pointerPosition())
+
+    private fun armResume() {
+        resumeArmed = !moreOpen && !customizeOpen && !settingsOpen && overResume()
+    }
+
+    private fun resumeOnRelease() {
+        val armed = resumeArmed
+        resumeArmed = false
+        if (armed && !moreOpen && !customizeOpen && !settingsOpen && overResume()) resume()
+    }
+
+    override fun init() {
+        super.init()
+        resumed = false
+        capture.sync(width, height)
+        if (!decided) {
+            decided = true
+            staged = stages && PauseStage.enter()
+        }
+    }
+
+    override val blurBackground: Boolean get() = (stepBack || classic) && !staged && super.blurBackground
+
+    override val dimBackground: Boolean get() = false
+
+    internal fun resyncMenu() = capture.sync(width, height)
+
+    private fun keepUp() {
+        if (capture.width != width || capture.height != height) capture.sync(width, height)
+        capture.refresh()
+    }
+
+    //? if >= 26.1 {
+    /*override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+        keepUp()
+        super.extractBackground(ctx, mouseX, mouseY, tickDelta)
+    }
+    *///?} elif > 1.8.9 {
+    override fun renderBackground(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) {
+        keepUp()
+        super.renderBackground(ctx, mouseX, mouseY, tickDelta)
+    }
+    //?} else {
+    /*override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
+        keepUp()
+        super.render(mouseX, mouseY, tickDelta)
+    }
+    *///?}
+
+    //? if > 1.8.9 {
+    override fun onFilesDrop(files: List<Path>) {
+        if (!PackDrops.drop(files)) super.onFilesDrop(files)
+    }
+    //?}
+
+    override fun tick() {
+        super.tick()
+        capture.tick()
+    }
+
+    //? if > 1.8.9 {
+    override fun isPauseScreen(): Boolean = vanilla.isPauseScreen
+
+    override fun onClose() = closeIfCurrent()
+    //?} else {
+    /*override fun shouldPauseGame(): Boolean = true
+    *///?}
+
+    //? if >= 1.21.10 {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) armResume()
+        return super.mouseClicked(event, doubleClick)
+    }
+
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        val handled = super.mouseReleased(event)
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) resumeOnRelease()
+        return handled
+    }
+    //?} elif > 1.8.9 {
+    /*override fun mouseClicked(x: Double, y: Double, button: Int): Boolean {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) armResume()
+        return super.mouseClicked(x, y, button)
+    }
+
+    override fun mouseReleased(x: Double, y: Double, button: Int): Boolean {
+        val handled = super.mouseReleased(x, y, button)
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) resumeOnRelease()
+        return handled
+    }
+    *///?} else {
+    /*override fun mouseClicked(x: Int, y: Int, button: Int) {
+        if (button == 0) armResume()
+        super.mouseClicked(x, y, button)
+    }
+
+    override fun mouseReleased(x: Int, y: Int, button: Int) {
+        super.mouseReleased(x, y, button)
+        if (button == 0) resumeOnRelease()
+    }
+    *///?}
+
+    override fun handleKeyPressed(key: Int, modifiers: Int): Boolean {
+        if (key == InputConstants.KEY_ESCAPE && BackStack.closeTop()) return true
+        if (key == InputConstants.KEY_ESCAPE && moreOpen) {
+            moreOpen = false
+            return true
+        }
+        if (key == InputConstants.KEY_ESCAPE && settingsOpen) {
+            closeGameSettings()
+            return true
+        }
+        return false
+    }
+
+    internal fun openGameSettings() {
+        moreOpen = false
+        customizeOpen = false
+        settingsOpen = true
+    }
+
+    internal fun closeGameSettings() {
+        settingsOpen = false
+    }
+
+    internal fun resume() {
+        if (resumed) return
+        resumed = true
+        val entry = capture.entry(PauseSlot.RESUME)
+        if (entry != null) entry.press() else closeIfCurrent()
+    }
+
+    internal fun closeIfCurrent() {
+        if (ClientPlatform.currentScreen() === this) ClientPlatform.setScreen(null)
+    }
+
+    internal fun openClassic() {
+        moreOpen = false
+        PauseRouter.openClassic(vanilla)
+    }
+
+    internal fun toggleCustomize() {
+        moreOpen = false
+        settingsOpen = false
+        if (customizeOpen) closeCustomize() else customizeOpen = true
+    }
+
+    internal fun closeCustomize() {
+        customizeOpen = false
+        if (fromVanilla && OxevyBundlePauseConfig.pauseScreenStyle == PauseScreenStyle.VANILLA) PauseRouter.openClassic(vanilla)
+    }
+
+    internal fun restyle(next: PauseScreenStyle) {
+        OxevyBundlePauseConfig.pauseScreenStyle = next
+        PauseRouter.restyled(next)
+        runCatching { OxevyBundlePauseConfig.save() }
+        if (next == PauseScreenStyle.VANILLA || next == style) return
+        if (staged && next != PauseScreenStyle.STEP_BACK) PauseStage.onScreen(null)
+        ClientPlatform.setScreen(OxevyBundlePauseScreen(vanilla, next, customizing = true))
+    }
+
+    internal fun openSocial() = SocialOverlay.open(this)
+
+    internal fun openHost() = SocialOverlay.openHostCurrentWorld(this)
+
+    internal val canWorldOptions: Boolean get() = WorldOptionsPlatform.available
+
+    internal fun openWorldOptions() = WorldOptions.open(this)
+
+    internal fun openWardrobe() {
+        PauseRouter.holdPause()
+        PauseRouter.openWardrobe(vanilla)
+    }
+
+    internal fun openSettings() {
+        PauseRouter.holdPause()
+        OxevyUiIntegration.openSettings()
+    }
+
+    internal val online: Boolean get() = PrivacyConsent.allowsOnlineServices()
+
+    internal val canHost: Boolean
+        get() = online && PauseWorldAccess.singleplayer && capture.entry(PauseSlot.WORLD)?.label != hostLabel
+
+    private val hostLabel: String get() = PauseWorldAccess.hostLabel
+
+    @Composable
+    override fun Content() {
+        ProvidePopupSounds(false) { PauseRoot(this) }
+    }
+}
+
+object PauseRouter {
+    private var classic: Screen? = null
+    private var wardrobeReturn: PauseScreen? = null
+    private var wardrobePlayer: Any? = null
+    private var wardrobeAsShown = false
+    private var holding = false
+    private var shown: PauseScreenStyle? = null
+
+    fun shownStyle(): PauseScreenStyle = shown ?: OxevyBundlePauseConfig.pauseScreenStyle
+
+    internal fun restyled(style: PauseScreenStyle) {
+        shown = style
+    }
+
+    internal fun holdPause() {
+        holding = PausePlatform.pausesWorld()
+    }
+
+    @JvmStatic
+    fun holdsPause(): Boolean = holding && OneConfigUI.isOneConfigScreen(ClientPlatform.currentScreen())
+
+    fun openCustomize(from: Screen) {
+        val pause = from as? PauseScreen ?: return
+        ClientPlatform.setScreen(OxevyBundlePauseScreen(pause, PauseScreenStyle.STEP_BACK_FLAT, customizing = true, fromVanilla = true))
+    }
+
+    internal fun openClassic(screen: Screen) {
+        classic = screen
+        ClientPlatform.setScreen(screen)
+    }
+
+    fun openWardrobe(from: Screen, asShown: Boolean = false) {
+        wardrobeReturn = from as? PauseScreen
+        wardrobePlayer = PausePlatform.player()
+        wardrobeAsShown = asShown
+        OxevyUiIntegration.openCosmetics()
+    }
+
+    private fun takeWardrobeReturn(): Screen? {
+        val vanilla = wardrobeReturn ?: return null
+        val player = wardrobePlayer
+        val asShown = wardrobeAsShown
+        wardrobeReturn = null
+        wardrobePlayer = null
+        wardrobeAsShown = false
+        if (!OneConfigUI.isOneConfigScreen(ClientPlatform.currentScreen())) return null
+        if (player == null || PausePlatform.player() !== player) return null
+        if (asShown) classic = vanilla
+        val next = replace(vanilla)
+        if (!(next is OxevyBundlePauseScreen && next.stages)) PauseStage.onScreen(null)
+        return next
+    }
+
+    @JvmStatic
+    fun leaving(next: Screen?): Boolean = next == null && ClientPlatform.currentScreen() is OxevyBundlePauseScreen
+
+    @JvmStatic
+    fun replace(screen: Screen?): Screen? {
+        if (screen == null) {
+            holding = false
+            return takeWardrobeReturn()
+        }
+        if (screen !is PauseScreen) return screen
+        holding = false
+        wardrobeReturn = null
+        wardrobePlayer = null
+        if (screen === classic) {
+            classic = null
+            return screen
+        }
+        if (!showsMenu(screen) || ReplayProviders.inReplay) return screen
+        val style = (if (ClientPlatform.windowFocused()) null else OxevyBundlePauseConfig.focusLossPauseStyle.style) ?: OxevyBundlePauseConfig.pauseScreenStyle
+        shown = style
+        return if (style == PauseScreenStyle.VANILLA) screen else OxevyBundlePauseScreen(screen, style)
+    }
+
+    private fun showsMenu(screen: PauseScreen): Boolean =
+        //? if > 1.8.9 {
+        screen.showsPauseMenu()
+        //?} else {
+        /*true
+        *///?}
+}
+
+internal object PauseWorldAccess {
+    val singleplayer: Boolean
+        //? if > 1.8.9 {
+        get() = Minecraft.getInstance().hasSingleplayerServer()
+        //?} else {
+        /*get() = Minecraft.getInstance().server != null
+        *///?}
+
+    val hostLabel: String
+        //? if > 1.8.9 {
+        get() = Component.translatable("oxevybundle.hostWorld").string
+        //?} else {
+        /*get() = I18n.translate("oxevybundle.hostWorld")
+        *///?}
+}

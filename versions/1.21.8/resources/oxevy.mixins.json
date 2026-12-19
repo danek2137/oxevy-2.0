@@ -40,7 +40,6 @@
     "accessor.PlayerInfoAccessor",
     "render.gui.MixinCommandSuggestions",
     "render.gui.MixinInGameHud",
-    "render.gui.MixinTitleScreen",
     "render.gui.MixinPauseScreen",    "render.MixinSkinManager",
     "render.MixinNoRenderScreenEffect",
     "render.MixinNoRenderWeather",

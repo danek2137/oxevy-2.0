@@ -5,7 +5,11 @@ import me.alpha432.oxevy.features.settings.Setting;
 import me.alpha432.oxevy.util.render.CustomFont;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
+//? if >= 1.21.11
 import net.minecraft.client.input.KeyEvent;
 
 import java.awt.Color;
@@ -23,18 +27,21 @@ public class DropdownComponent extends SettingComponent {
     }
 
     @Override
+    //? if >= 26.3
+    //public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    //? if < 26.3
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         Color accent = ClickGuiModule.getInstance().color.getValue();
         boolean headerHover = mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
         RenderUtil.rect(context, x, y, x + width, y + height, headerHover ? 0xFF1E1E30 : 0xFF1A1A28);
 
         int textY = y + (height - 8) / 2;
-        context.drawString(CustomFont.font(), setting.getName(), x + 6, textY, 0xFFE6E6E6);
+        GuiPortCompat.text(context, CustomFont.font(), setting.getName(), x + 6, textY, 0xFFE6E6E6);
 
         String val = setting.currentEnumName();
         int valColor = new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 230).getRGB();
-        context.drawString(CustomFont.font(), val, x + width - 20 - CustomFont.font().width(val), textY, valColor);
-        context.drawString(CustomFont.font(), open ? "v" : ">", x + width - 10, textY, open ? valColor : 0xFF9E9EAA);
+        GuiPortCompat.text(context, CustomFont.font(), val, x + width - 20 - CustomFont.font().width(val), textY, valColor);
+        GuiPortCompat.text(context, CustomFont.font(), open ? "v" : ">", x + width - 10, textY, open ? valColor : 0xFF9E9EAA);
 
         if (!open) return;
 
@@ -52,7 +59,7 @@ public class DropdownComponent extends SettingComponent {
                 RenderUtil.rect(context, x, iy, x + 3, iy + itemHeight, accent.getRGB());
             }
             int color = selected ? accent.getRGB() : (rowHover ? 0xFFFFFFFF : 0xFF9E9EAA);
-            context.drawString(CustomFont.font(), niceName(value), x + 8, iy + (itemHeight - 8) / 2, color);
+            GuiPortCompat.text(context, CustomFont.font(), niceName(value), x + 8, iy + (itemHeight - 8) / 2, color);
             iy += itemHeight;
         }
     }
@@ -63,8 +70,13 @@ public class DropdownComponent extends SettingComponent {
     }
 
     @Override
+    //? if >= 1.21.11
     public boolean keyPressed(KeyEvent input) {
-        if (open && input.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+    //? if < 1.21.11
+    //public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        //? if >= 1.21.11
+        int keyCode = input.key();
+        if (open && keyCode == GuiPortCompat.KEY_ESCAPE) {
             open = false;
             return true;
         }

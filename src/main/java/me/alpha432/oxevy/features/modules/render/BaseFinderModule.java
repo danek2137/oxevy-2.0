@@ -78,7 +78,11 @@ public class BaseFinderModule extends Module {
         }
 
         public long key() {
+            //? if >= 26.3 {
+            /*return ChunkPos.pack(this.x, this.z);
+            *///?} else {
             return ChunkPos.asLong(this.x, this.z);
+            //?}
         }
 
         public double centerX() {
@@ -156,7 +160,11 @@ public class BaseFinderModule extends Module {
             Blocks.BEE_NEST,
             Blocks.SPAWNER,
             Blocks.BEACON,
+            //? if >= 26.3 {
+            /*Blocks.LIGHTNING_ROD.asList().get(0),
+            *///?} else {
             Blocks.LIGHTNING_ROD,
+            //?}
             Blocks.NOTE_BLOCK
     );
 
@@ -216,7 +224,11 @@ public class BaseFinderModule extends Module {
                 int chunkX = cx + dx;
                 int chunkZ = cz + dz;
                 if (!(mc.level.getChunkSource().getChunk(chunkX, chunkZ, false) instanceof LevelChunk)) continue;
+                //? if >= 26.3 {
+                /*long key = ChunkPos.pack(chunkX, chunkZ);
+                *///?} else {
                 long key = ChunkPos.asLong(chunkX, chunkZ);
+                //?}
                 loadedChunks.add(key);
                 cache.computeIfAbsent(key, k -> new ChunkHit(chunkX, chunkZ));
             }

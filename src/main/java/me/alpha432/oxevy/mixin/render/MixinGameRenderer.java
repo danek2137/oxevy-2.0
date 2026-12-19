@@ -20,6 +20,7 @@ public class MixinGameRenderer {
      * The vanilla code assumes camera.entity is never null, but it can be
      * during world loading, dimension changes, or when the camera is detached.
      */
+    //? if < 26.3 {
     @Inject(method = "extractCamera", at = @At("HEAD"), cancellable = true)
     private void onExtractCamera(float partialTick, CallbackInfo ci) {
         GameRenderer renderer = (GameRenderer) (Object) this;
@@ -30,4 +31,16 @@ public class MixinGameRenderer {
             ci.cancel();
         }
     }
+    //?} else {
+    /*
+    @Inject(method = "extractCamera(Lnet/minecraft/client/DeltaTracker;F)V", at = @At("HEAD"), cancellable = true)
+    private void onExtractCamera(net.minecraft.client.DeltaTracker tickCounter, float partialTick, CallbackInfo ci) {
+        GameRenderer renderer = (GameRenderer) (Object) this;
+        Camera camera = renderer.mainCamera();
+
+        if (camera != null && camera.entity() == null) {
+            ci.cancel();
+        }
+    }
+    *///?}
 }

@@ -14,6 +14,7 @@ import java.awt.Color;
  */
 public class CustomSkyModule extends Module {
 
+    public Setting<SkyMode> mode = mode("SkyMode", SkyMode.Cosmic);
     public Setting<Boolean> rainbow = bool("Rainbow", true);
     public Setting<Color> skyColor = color("SkyColor", 80, 0, 200, 255);
     public Setting<Float> speed = num("Speed", 1.0f, 0.1f, 5.0f);
@@ -69,5 +70,13 @@ public class CustomSkyModule extends Module {
             return 0xFF000000 | (c.getRGB() & 0x00FFFFFF);
         }
         return 0xFF000000 | (skyColor.getValue().getRGB() & 0x00FFFFFF);
+    }
+
+    public enum SkyMode {
+        Nebula,
+        Aurora,
+        Starfall,
+        Cosmic,
+        Gradient
     }
 }

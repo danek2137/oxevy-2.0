@@ -3,17 +3,20 @@ package me.alpha432.oxevy.features.gui;
 import me.alpha432.oxevy.Oxevy;
 import me.alpha432.oxevy.features.modules.client.ClickGuiModule;
 import me.alpha432.oxevy.manager.ConfigManager;
+import me.alpha432.oxevy.manager.ContextConfigManager;
 import me.alpha432.oxevy.util.render.AnimationUtil;
 import me.alpha432.oxevy.util.render.CustomFont;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.awt.Color;
 import java.util.List;
@@ -63,6 +66,9 @@ public class ConfigsScreen extends net.minecraft.client.gui.screens.Screen {
     }
 
     @Override
+    //? if >= 26.3
+    //public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    //? if < 26.3
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         openAnimation = AnimationUtil.animate(openAnimation, 1.0f, 0.15f, AnimationUtil.Easing.EASE_OUT);
 
@@ -74,15 +80,19 @@ public class ConfigsScreen extends net.minecraft.client.gui.screens.Screen {
         RenderUtil.rect(context, x, y, x + WIDTH, y + HEIGHT, 0xFF121212);
         RenderUtil.rect(context, x, y, x + WIDTH, y + 2, accent());
 
-        context.drawString(CustomFont.font(), "Config Manager", x + 15, y + 12, 0xFFAAAAAA);
+        GuiPortCompat.text(context, CustomFont.font(), "Config Manager", x + 15, y + 12, 0xFFAAAAAA);
 
-        String cur = Oxevy.configManager.getCurrentConfig();
-        String curText = "Current: " + cur;
-        context.drawString(CustomFont.font(), curText, x + WIDTH - 15 - CustomFont.font().width(curText), y + 12, 0xFF55FF55);
+        ContextConfigManager contextConfigs = Oxevy.contextConfigManager;
+        boolean contextActive = contextConfigs != null && contextConfigs.isContextActive();
+        String cur = contextActive
+                ? (contextConfigs.getBoundProfileName() == null ? "global" : contextConfigs.getBoundProfileName())
+                : Oxevy.configManager.getCurrentConfig();
+        String curText = (contextActive ? "Context: " : "Current: ") + cur;
+        GuiPortCompat.text(context, CustomFont.font(), curText, x + WIDTH - 15 - CustomFont.font().width(curText), y + 12, 0xFF55FF55);
 
         // Profile list
         int contentY = y + 35 - scrollOffset;
-        String current = Oxevy.configManager.getCurrentConfig();
+        String current = contextActive ? contextConfigs.getBoundProfileName() : Oxevy.configManager.getCurrentConfig();
         for (String profile : profiles) {
             if (contentY >= y + 35 && contentY <= y + HEIGHT - 60) {
                 boolean hovered = mouseX >= x + 15 && mouseX <= x + WIDTH - 15 && mouseY >= contentY && mouseY <= contentY + ROW_H;
@@ -95,13 +105,13 @@ public class ConfigsScreen extends net.minecraft.client.gui.screens.Screen {
                     RenderUtil.roundRect(context, x + 15, contentY, 4, ROW_H, 2f, accent());
                 }
 
-                context.drawString(CustomFont.font(), profile, x + 27, contentY + 7, isCurrent ? 0xFFFFFFFF : 0xFFE6E6E6);
+                GuiPortCompat.text(context, CustomFont.font(), profile, x + 27, contentY + 7, isCurrent ? 0xFFFFFFFF : 0xFFE6E6E6);
 
                 // Delete button (not for default)
                 if (!"default".equals(profile)) {
                     boolean delHover = mouseX >= x + WIDTH - 48 && mouseX <= x + WIDTH - 32 && mouseY >= contentY + 4 && mouseY <= contentY + 18;
                     RenderUtil.roundRect(context, x + WIDTH - 48, contentY + 4, 16, 14, 4f, delHover ? 0x55FF5555 : 0x22FFFFFF);
-                    context.drawString(CustomFont.font(), "x", x + WIDTH - 43, contentY + 7, 0xFFFF5555);
+                    GuiPortCompat.text(context, CustomFont.font(), "x", x + WIDTH - 43, contentY + 7, 0xFFFF5555);
                 }
             }
             contentY += ROW_STEP;
@@ -122,12 +132,15 @@ public class ConfigsScreen extends net.minecraft.client.gui.screens.Screen {
             int fh = 120;
             RenderUtil.rect(context, fx, fy, fx + fw, fy + fh, 0xE0121212);
             RenderUtil.rect(context, fx, fy, fx + fw, fy + 2, accent());
-            context.drawString(CustomFont.font(), "New Profile Name", fx + 15, fy + 12, 0xFFAAAAAA);
+            GuiPortCompat.text(context, CustomFont.font(), "New Profile Name", fx + 15, fy + 12, 0xFFAAAAAA);
 
             createField.setX(fx + 15);
             createField.setY(fy + 30);
             createField.setWidth(fw - 30);
             createField.setVisible(true);
+            //? if >= 26.3
+            //createField.extractRenderState(context, mouseX, mouseY, delta);
+            //? if < 26.3
             createField.render(context, mouseX, mouseY, delta);
 
             drawButton(context, fx + 15, fy + 64, 100, 20, "Create", 0xFF55FF55, mouseX, mouseY);
@@ -144,23 +157,29 @@ public class ConfigsScreen extends net.minecraft.client.gui.screens.Screen {
             int fh = 90;
             RenderUtil.rect(context, fx, fy, fx + fw, fy + fh, 0xE0121212);
             RenderUtil.rect(context, fx, fy, fx + fw, fy + 2, 0xFFFF5555);
-            context.drawString(CustomFont.font(), "Delete profile: " + confirmProfile + "?", fx + 15, fy + 14, 0xFFFF5555);
+            GuiPortCompat.text(context, CustomFont.font(), "Delete profile: " + confirmProfile + "?", fx + 15, fy + 14, 0xFFFF5555);
             drawButton(context, fx + 15, fy + 44, 100, 20, "Yes", 0xFFFF5555, mouseX, mouseY);
             drawButton(context, fx + 125, fy + 44, 100, 20, "Cancel", 0xFFAAAAAA, mouseX, mouseY);
         }
 
         if (messageTimer > 0) messageTimer--;
         if (!message.isEmpty() && messageTimer > 0) {
-            context.drawString(CustomFont.font(), message, x + 15, y + HEIGHT - 52, 0xFF55FF55);
+            GuiPortCompat.text(context, CustomFont.font(), message, x + 15, y + HEIGHT - 52, 0xFF55FF55);
         }
 
-        super.render(context, mouseX, mouseY, delta);
+    //? if >= 26.3
+    //super.extractRenderState(context, mouseX, mouseY, delta);
+    //? if < 26.3
+    super.render(context, mouseX, mouseY, delta);
     }
 
+    //? if >= 26.3
+    //private void drawButton(GuiGraphicsExtractor context, int bx, int by, int bw, int bh, String label, int textColor, int mouseX, int mouseY) {
+    //? if < 26.3
     private void drawButton(GuiGraphics context, int bx, int by, int bw, int bh, String label, int textColor, int mouseX, int mouseY) {
         boolean hovered = mouseX >= bx && mouseX <= bx + bw && mouseY >= by && mouseY <= by + bh;
         RenderUtil.roundRect(context, bx, by, bw, bh, 4f, hovered ? 0x33FFFFFF : 0x22FFFFFF);
-        context.drawString(CustomFont.font(), label, bx + (bw - CustomFont.font().width(label)) / 2, by + 6, textColor);
+        GuiPortCompat.text(context, CustomFont.font(), label, bx + (bw - CustomFont.font().width(label)) / 2, by + 6, textColor);
     }
 
     private boolean inRect(double mouseX, double mouseY, int rx, int ry, int rw, int rh) {
@@ -227,8 +246,14 @@ public class ConfigsScreen extends net.minecraft.client.gui.screens.Screen {
                         confirmProfile = profile;
                         return true;
                     }
-                    if (Oxevy.configManager.loadProfile(profile)) {
-                        setMessage("Loaded profile: " + profile);
+                    ContextConfigManager contextConfigs = Oxevy.contextConfigManager;
+                    boolean inContext = contextConfigs != null && contextConfigs.isContextActive();
+                    boolean loaded = inContext
+                            ? contextConfigs.bindCurrentContextToProfile(profile)
+                            : Oxevy.configManager.loadProfile(profile);
+                    if (loaded) {
+                        setMessage(inContext ? "Bound " + profile + " to " + contextConfigs.getCurrentContextLabel()
+                                : "Loaded profile: " + profile);
                     } else {
                         setMessage("Failed to load profile");
                     }
@@ -241,15 +266,29 @@ public class ConfigsScreen extends net.minecraft.client.gui.screens.Screen {
             // Bottom buttons
             int barY = y + HEIGHT - 34;
             if (inRect(mouseX, mouseY, x + 15, barY, 80, 20)) {
+                ContextConfigManager contextConfigs = Oxevy.contextConfigManager;
+                boolean contextActive = contextConfigs != null && contextConfigs.isContextActive();
+                boolean contextBound = contextActive && contextConfigs.isCurrentContextBound();
+                if (contextBound) contextConfigs.saveCurrentContextModules();
                 Oxevy.configManager.save();
                 refreshProfiles();
-                setMessage("Config saved");
+                setMessage(contextBound ? "Saved context config" : "Config saved");
                 return true;
             }
             if (inRect(mouseX, mouseY, x + 105, barY, 80, 20)) {
-                Oxevy.configManager.load();
+                ContextConfigManager contextConfigs = Oxevy.contextConfigManager;
+                boolean contextActive = contextConfigs != null && contextConfigs.isContextActive();
+                boolean loaded;
+                if (contextActive) {
+                    loaded = contextConfigs.bindCurrentContextToProfile(Oxevy.configManager.getCurrentConfig());
+                } else {
+                    Oxevy.configManager.load();
+                    loaded = true;
+                }
                 refreshProfiles();
-                setMessage("Config loaded from disk");
+                setMessage(loaded
+                        ? (contextActive ? "Bound global profile to this context" : "Config loaded from disk")
+                        : "Failed to load config");
                 return true;
             }
             if (inRect(mouseX, mouseY, x + 195, barY, 80, 20)) {
@@ -287,8 +326,14 @@ public class ConfigsScreen extends net.minecraft.client.gui.screens.Screen {
             createField.setFocused(true);
             return;
         }
-        if (Oxevy.configManager.saveProfile(name)) {
-            setMessage("Created profile: " + name);
+        ContextConfigManager contextConfigs = Oxevy.contextConfigManager;
+        boolean contextActive = contextConfigs != null && contextConfigs.isContextActive();
+        boolean saved = contextActive
+                ? contextConfigs.saveCurrentContextAsProfile(name)
+                : Oxevy.configManager.saveProfile(name);
+        if (saved) {
+            setMessage(contextActive ? "Created and bound " + name + " to " + contextConfigs.getCurrentContextLabel()
+                    : "Created profile: " + name);
         } else {
             setMessage("Failed to create profile");
         }
@@ -312,22 +357,22 @@ public class ConfigsScreen extends net.minecraft.client.gui.screens.Screen {
     @Override
     public boolean keyPressed(KeyEvent input) {
         if (showCreateField) {
-            if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+            if (input.key() == GuiPortCompat.KEY_ESCAPE) {
                 closeCreate();
                 return true;
             }
-            if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+            if (input.key() == GuiPortCompat.KEY_ENTER || input.key() == GuiPortCompat.KEY_KP_ENTER) {
                 commitCreate();
                 return true;
             }
             return createField.keyPressed(input);
         }
         if (confirmProfile != null) {
-            if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+            if (input.key() == GuiPortCompat.KEY_ESCAPE) {
                 confirmProfile = null;
                 return true;
             }
-            if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+            if (input.key() == GuiPortCompat.KEY_ENTER || input.key() == GuiPortCompat.KEY_KP_ENTER) {
                 if (Oxevy.configManager.deleteProfile(confirmProfile)) {
                     setMessage("Deleted profile: " + confirmProfile);
                 } else {
@@ -339,7 +384,7 @@ public class ConfigsScreen extends net.minecraft.client.gui.screens.Screen {
             }
             return true;
         }
-        if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (input.key() == GuiPortCompat.KEY_ESCAPE) {
             onClose();
             return true;
         }

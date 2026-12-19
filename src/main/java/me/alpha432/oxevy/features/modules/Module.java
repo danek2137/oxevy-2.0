@@ -19,15 +19,13 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import org.joml.Vector2f;
 
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_UNKNOWN;
-
 public class Module extends Feature implements Jsonable, Toggleable {
     private final String description;
     private Category category;
 
     public final Setting<Boolean> enabled = bool("Enabled", false);
     public final Setting<Boolean> drawn = bool("Drawn", true);
-    public final Setting<Bind> bind = key("Keybind", new Bind(GLFW_KEY_UNKNOWN));
+    public final Setting<Bind> bind = key("Keybind", Bind.none());
     public final Setting<String> displayName;
 
     public boolean hidden;
@@ -225,7 +223,8 @@ public class Module extends Feature implements Jsonable, Toggleable {
         MOVEMENT("Movement", "v", "MO"),
         PLAYER("Player", "p", "PL"),
         CLIENT("Client", "t", "CL"),
-        HUD("Hud", "H", "HD");
+        HUD("Hud", "H", "HD"),
+        BARITONE("Baritone", "b", "BA");
 
         private final String name;
         private final String icon;

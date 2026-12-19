@@ -1,0 +1,20 @@
+accessWidener v2 official
+
+# 26.3 ships without mappings, so Fabric's runtime namespace is "official" (not "named").
+# ServerboundInteractPacket is now a record: Action/ActionType no longer exist.
+accessible field net/minecraft/client/Minecraft rightClickDelay I
+accessible field net/minecraft/network/protocol/game/ServerboundInteractPacket entityId I
+accessible field net/minecraft/world/entity/Entity stuckSpeedMultiplier Lnet/minecraft/world/phys/Vec3;
+accessible method net/minecraft/client/multiplayer/MultiPlayerGameMode ensureHasSentCarriedItem ()V
+accessible method net/minecraft/world/entity/projectile/FishingHook calculateOpenWater (Lnet/minecraft/core/BlockPos;)Z
+accessible method net/minecraft/client/Minecraft startAttack ()Z
+# GuiGraphics was replaced by GuiGraphicsExtractor; the render state moved packages.
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor guiRenderState Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
+# Lyrics 3D TextDisplay setters are private on 26.3.
+accessible method net/minecraft/world/entity/Display setBillboardConstraints (Lnet/minecraft/world/entity/Display$BillboardConstraints;)V
+accessible method net/minecraft/world/entity/Display setTransformation (Lcom/mojang/math/Transformation;)V
+accessible method net/minecraft/world/entity/Display setViewRange (F)V
+accessible method net/minecraft/world/entity/Display$TextDisplay setText (Lnet/minecraft/network/chat/Component;)V
+accessible method net/minecraft/world/entity/Display$TextDisplay setBackgroundColor (I)V
+accessible method net/minecraft/world/entity/Display$TextDisplay setFlags (B)V
+accessible method net/minecraft/world/entity/Display$TextDisplay getFlags ()B

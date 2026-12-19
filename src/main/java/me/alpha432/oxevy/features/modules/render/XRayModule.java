@@ -46,13 +46,17 @@ public class XRayModule extends Module {
         oreNamesCache.replaceAll(String::trim);
         Collections.sort(oreNamesCache);
         if (mc.options != null) mc.options.gamma().set(16.0);
+        //? if < 26.3 {
         if (mc.levelRenderer != null) mc.levelRenderer.allChanged();
+        //?}
     }
 
     @Override
     public void onDisable() {
         if (mc.options != null) mc.options.gamma().set(0.5);
+        //? if < 26.3 {
         if (mc.levelRenderer != null) mc.levelRenderer.allChanged();
+        //?}
     }
 
     public Boolean shouldDrawSide(BlockState state, BlockPos pos) {

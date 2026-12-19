@@ -4,7 +4,6 @@ import me.alpha432.oxevy.util.traits.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -41,13 +40,17 @@ public class InteractionUtil implements Util {
 
     public static boolean breakBlock(BlockPos pos) {
         if (!canBreak(pos, mc.level.getBlockState(pos))) return false;
+        //? if >= 26.3 {
+        /*BlockPos bp = pos.immutable();
+        *///?} else {
         BlockPos bp = pos instanceof BlockPos.MutableBlockPos ? new BlockPos(pos) : pos;
+        //?}
 
         mc.getConnection().send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, bp, Direction.UP));
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        SwingUtil.swing(mc.player, InteractionHand.MAIN_HAND);
         mc.getConnection().send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK, bp, Direction.UP));
 
-        mc.getConnection().send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+        SwingUtil.swingMainHand();
 
         return true;
     }
@@ -63,7 +66,7 @@ public class InteractionUtil implements Util {
                 Vec3.atCenterOf(pos), direction, pos, false
         ));
         if (result instanceof InteractionResult.Success success && success.swingSource() != InteractionResult.SwingSource.NONE) {
-            mc.player.connection.send(new ServerboundSwingPacket(hand));
+            SwingUtil.swing(mc.player, hand);
         }
     }
 
@@ -86,7 +89,7 @@ public class InteractionUtil implements Util {
                 airPlace ? direction : direction.getOpposite(), bp, false
         ));
         if (result instanceof InteractionResult.Success success && success.swingSource() != InteractionResult.SwingSource.NONE) {
-            mc.player.connection.send(new ServerboundSwingPacket(hand));
+            SwingUtil.swing(mc.player, hand);
         }
         return true;
     }

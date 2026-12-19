@@ -1,24 +1,19 @@
 package me.alpha432.oxevy.features.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
 import me.alpha432.oxevy.web.ClickGuiWebBridge;
 import net.dimaskama.mcef.api.MCEFApi;
 import net.dimaskama.mcef.api.MCEFBrowser;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.BlitRenderState;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
-import org.joml.Matrix3x2f;
-import org.lwjgl.glfw.GLFW;
 
 public class WebAccountsScreen extends Screen {
     private static MCEFBrowser sharedBrowser = null;
@@ -62,11 +57,14 @@ public class WebAccountsScreen extends Screen {
     }
 
     @Override
+    //? if >= 26.3
+    //public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    //? if < 26.3
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         if (sharedBrowser == null) {
             double guiScaleX = (double) Minecraft.getInstance().getWindow().getWidth() / (double) Math.max(1, width);
             if (!browserInitializing) initBrowserIfNeeded(guiScaleX);
-            guiGraphics.drawString(Minecraft.getInstance().font, "Loading accounts...", 20, 20, 0xFFAAAAAA);
+            GuiPortCompat.text(guiGraphics, Minecraft.getInstance().font, "Loading accounts...", 20, 20, 0xFFAAAAAA);
             return;
         }
 
@@ -91,23 +89,18 @@ public class WebAccountsScreen extends Screen {
         var view = sharedBrowser.getTextureView();
         if (view != null) {
             try {
-                guiGraphics.guiRenderState.submitGuiElement(new BlitRenderState(
-                        RenderPipelines.GUI_TEXTURED,
-                        TextureSetup.singleTexture(view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
-                        new Matrix3x2f(guiGraphics.pose()),
-                        0, 0, width, height,
-                        0.0F, 1.0F, 0.0F, 1.0F,
-                        ARGB.colorFromFloat(1.0f, 1.0f, 1.0f, 1.0f),
-                        new ScreenRectangle(0, 0, width, height)
-                ));
+                GuiPortCompat.blit(guiGraphics, view, 0, 0, width, height, ARGB.colorFromFloat(1.0f, 1.0f, 1.0f, 1.0f));
             } catch (Exception ignored) {}
         }
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+    //? if >= 26.3
+    //super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+    //? if < 26.3
+    super.render(guiGraphics, mouseX, mouseY, partialTick);
     }
 
     @Override
     public void onClose() {
-        this.minecraft.setScreen(parent);
+        GuiPortCompat.setScreen(this.minecraft, parent);
     }
 
     @Override
@@ -147,7 +140,7 @@ public class WebAccountsScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         if (sharedBrowser != null) sharedBrowser.onKeyPressed(event);
         // F12: open CEF DevTools for debugging
-        if (event.key() == GLFW.GLFW_KEY_F12 && sharedBrowser != null) {
+        if (event.key() == GuiPortCompat.KEY_F12 && sharedBrowser != null) {
             try {
                 // mcef-modern doesn't expose showDevTools() directly.
                 // Try reflection to access the underlying CefBrowser.

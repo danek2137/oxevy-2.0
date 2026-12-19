@@ -59,7 +59,6 @@ public class OxevyUserManager {
             return;
         }
         clear();
-        me.alpha432.oxevy.manager.SelfCosmeticsManager.onWorldJoin();
         sendHandshake();
     }
 }

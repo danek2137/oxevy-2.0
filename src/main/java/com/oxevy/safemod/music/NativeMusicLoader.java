@@ -16,7 +16,7 @@ import java.util.Locale;
  * per-OS / per-arch binary is staged under {@code /oxevy/native/<os>-<arch>}.
  */
 public final class NativeMusicLoader {
-    private static boolean loaded = false;
+    private static volatile boolean loaded = false;
 
     static {
         try {

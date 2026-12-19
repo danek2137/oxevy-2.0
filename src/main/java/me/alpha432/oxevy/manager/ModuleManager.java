@@ -8,6 +8,7 @@ import me.alpha432.oxevy.event.impl.render.Render3DEvent;
 import me.alpha432.oxevy.features.Feature;
 import me.alpha432.oxevy.features.commands.ModuleCommand;
 import me.alpha432.oxevy.features.modules.Module;
+import me.alpha432.oxevy.features.modules.baritone.*;
 import me.alpha432.oxevy.features.modules.client.*;
 import me.alpha432.oxevy.features.modules.combat.*;
 import me.alpha432.oxevy.features.modules.hud.*;
@@ -15,6 +16,7 @@ import me.alpha432.oxevy.features.modules.misc.*;
 import me.alpha432.oxevy.features.modules.movement.*;
 import me.alpha432.oxevy.features.modules.player.*;
 import me.alpha432.oxevy.features.modules.render.*;
+import me.alpha432.oxevy.util.ScreenUtil;
 import me.alpha432.oxevy.util.traits.Jsonable;
 import me.alpha432.oxevy.util.traits.Util;
 import org.slf4j.Logger;
@@ -32,13 +34,13 @@ public class ModuleManager implements Jsonable, Util {
     public void init() {
         // CLIENT
         register(new ClickGuiModule());
-        register(new HudEditorModule());
         register(new NotificationsModule());
         register(new ClientSpoof());
         register(new fakeplayer());
         register(new RPCModule());
         register(new NickChangerModule());
         register(new MacroModule());
+        register(new AiMcpModule());
 
         // COMBAT
         register(new KillAuraModule());
@@ -63,31 +65,15 @@ public class ModuleManager implements Jsonable, Util {
         register(new AutoArmorModule());
 
         // HUD
-        register(new WatermarkHudModule());
-        register(new CoordinatesHudModule());
-        register(new FpsHudModule());
-        register(new ServerInfoHudModule());
-        register(new ArrayListHudModule());
-        register(new KeystrokesHudModule());
-        register(new PotionEffectsHudModule());
-        register(new TargetHudModule());
-        register(new TargetInfoHudModule());
-        register(new ArmorHudModule());
         register(new MusicPlayerHudModule());
-        register(new InventoryHudModule());
         register(new MenuWatermark());
-        register(new KeybindsHudModule());
-        register(new PlayerModelHudModule());
         register(new MinimapHudModule());
-        register(new PingHudModule());
-        register(new TimeHudModule());
-        register(new MemoryHudModule());
-        register(new DirectionHudModule());
         register(new MouseMovementHudModule());
         register(new DynamicIslandHudModule());
 
         // MISC
         register(new MCFModule());
+        register(new SelfDestructModule());
         register(new AutoToolModule());
         register(new ItemPickupModule());
         register(new AutoDropModule());
@@ -136,6 +122,12 @@ public class ModuleManager implements Jsonable, Util {
         register(new BaseFinderPlusModule());
         register(new FakeGameModeModule());
 
+        // BARITONE
+        register(new BaritoneGotoModule());
+        register(new BaritoneFollowModule());
+        register(new BaritoneMineModule());
+        register(new BaritoneStopModule());
+
         // RENDER
         register(new BlockHighlightModule());
         register(new ChestESPModule());
@@ -162,6 +154,7 @@ public class ModuleManager implements Jsonable, Util {
         register(new OxevyLogoModule());
         register(new ZoomModule());
         register(new ChamsModule());
+        register(new LyricsTextModule());
         register(new PopChamsModule());
         register(new LogoutSpotsModule());
         register(new FreeLookModule());
@@ -178,29 +171,16 @@ public class ModuleManager implements Jsonable, Util {
         register(new ItemPhysicsModule());
         register(new TimeChangerModule());
         register(new CustomBlockOutlineModule());
-        register(new CosmeticsModule());
         register(new GlowingHandsModule());
         register(new CustomSkyModule());
         register(new AspectRatioModule());
         register(new CustomFOVModule());
+        register(new ParticlesModule());
+        register(new ShadersModule());
+        register(new JumpCircleModule());
         // register(new HandsShaderModule());
 
         // Set default enabled modules
-        FpsHudModule fps = (FpsHudModule) getModuleByClass(FpsHudModule.class);
-        if (fps != null) {
-            fps.enable();
-            fps.showMinMax.setValue(false);
-            fps.showAverage.setValue(true);
-            fps.showFrameTime.setValue(false);
-            fps.showGraph.setValue(false);
-            fps.performanceWarnings.setValue(false);
-        }
-
-        ArrayListHudModule arrayList = (ArrayListHudModule) getModuleByClass(ArrayListHudModule.class);
-        if (arrayList != null) {
-            arrayList.enable();
-        }
-
         NotificationsModule notifs = (NotificationsModule) getModuleByClass(NotificationsModule.class);
         if (notifs != null) {
             notifs.enable();
@@ -208,7 +188,7 @@ public class ModuleManager implements Jsonable, Util {
 
         KillAuraModule killAura = (KillAuraModule) getModuleByClass(KillAuraModule.class);
         if (killAura != null) {
-            killAura.setBind(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
+            killAura.setBind(com.mojang.blaze3d.platform.InputConstants.KEY_R);
         }
 
         FullbrightModule fullbright = (FullbrightModule) getModuleByClass(FullbrightModule.class);
@@ -216,19 +196,14 @@ public class ModuleManager implements Jsonable, Util {
             fullbright.enable();
         }
 
-        WatermarkHudModule watermarkHud = (WatermarkHudModule) getModuleByClass(WatermarkHudModule.class);
-        if (watermarkHud != null) {
-            watermarkHud.enable();
-        }
-
-        CosmeticsModule cosmetics = (CosmeticsModule) getModuleByClass(CosmeticsModule.class);
-        if (cosmetics != null) {
-            cosmetics.enable();
-        }
-
         MenuWatermark menuWatermark = (MenuWatermark) getModuleByClass(MenuWatermark.class);
         if (menuWatermark != null) {
             menuWatermark.enable();
+        }
+
+        SelfDestructModule selfDestruct = (SelfDestructModule) getModuleByClass(SelfDestructModule.class);
+        if (selfDestruct != null) {
+            selfDestruct.disable();
         }
 
         // The Dynamic Island is on by default; its onEnable() also starts the
@@ -236,6 +211,11 @@ public class ModuleManager implements Jsonable, Util {
         DynamicIslandHudModule island = (DynamicIslandHudModule) getModuleByClass(DynamicIslandHudModule.class);
         if (island != null) {
             island.enable();
+        }
+
+        LyricsTextModule lyrics = (LyricsTextModule) getModuleByClass(LyricsTextModule.class);
+        if (lyrics != null) {
+            lyrics.enable();
         }
 
         LOGGER.info("Registered {} modules", modules.size());
@@ -304,17 +284,9 @@ public class ModuleManager implements Jsonable, Util {
 
     public void onKeyPressed(int key) {
         if (key <= 0) return;
-        
-        // Allow toggling ClickGui module even when screen is open
-        for (Module module : getModules()) {
-            if (module.getName().equals("ClickGui") && module.getBind().getKey() == key) {
-                module.toggle();
-                return;
-            }
-        }
-        
-        if (mc.screen != null) return;
-        stream().filter(module -> module.getBind().getKey() == key).forEach(Module::toggle);
+
+        if (ScreenUtil.isOpen()) return;
+        stream().filter(module -> module.getBind().getKey() == key && !module.getName().equals("ClickGui")).forEach(Module::toggle);
     }
 
     @Override

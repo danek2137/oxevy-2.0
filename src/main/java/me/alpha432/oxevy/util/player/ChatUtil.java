@@ -24,7 +24,11 @@ public class ChatUtil {
             return;
         }
         // TODO add silent support ig
+        //? if >= 26.3 {
+        /*mc.gui.hud.getChat().addClientSystemMessage(message);
+        *///?} else {
         mc.gui.getChat().addMessage(message);
+        //?}
     }
     
     public static Component getClientNameComponent() {

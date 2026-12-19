@@ -40,7 +40,11 @@ public class VelocityModule extends Module {
         if (mc.player == null) return;
 
         if (event.getPacket() instanceof ClientboundSetEntityMotionPacket packet) {
+            //? if >= 26.3 {
+            /*if (packet.id() != mc.player.getId()) return;
+            *///?} else {
             if (packet.getId() != mc.player.getId()) return;
+            //?}
             if (onlyGround.getValue() && !mc.player.onGround()) return;
 
             float hScale = horizontal.getValue();

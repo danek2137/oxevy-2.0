@@ -7,7 +7,10 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+//? if < 26.3
 import net.minecraft.world.entity.EntityType;
+//? if >= 26.3
+//import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -67,7 +70,10 @@ public abstract class MixinFreecamLocalPlayer extends AbstractClientPlayer {
         Vec3 camStart = freecam.getCamPos(1.0F);
         Vec3 scaledDir = freecam.getScaledCamDir(maxDist);
         Vec3 entityEnd = camStart.add(scaledDir);
+        //? if < 26.3
         AABB bounds = EntityType.PLAYER.getDimensions().makeBoundingBox(camStart).expandTowards(scaledDir).inflate(1.0);
+        //? if >= 26.3
+        //AABB bounds = EntityTypes.PLAYER.getDimensions().makeBoundingBox(camStart).expandTowards(scaledDir).inflate(1.0);
         EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(entity, camStart, entityEnd, bounds, e -> !e.isSpectator() && e.isPickable(), maxDist * maxDist);
 
         if (entityHit != null && blockHit != null) {

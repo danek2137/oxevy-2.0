@@ -1,5 +1,6 @@
 package me.alpha432.oxevy.mixin.render;
 
+//? if < 26.3 {
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import me.alpha432.oxevy.Oxevy;
 import me.alpha432.oxevy.features.modules.render.NoRenderModule;
@@ -20,3 +21,12 @@ public class MixinNoRenderFoil {
         return original;
     }
 }
+//?} else {
+/*
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import org.spongepowered.asm.mixin.Mixin;
+
+@Mixin(EntityRenderer.class)
+public class MixinNoRenderFoil {
+}
+*///?}

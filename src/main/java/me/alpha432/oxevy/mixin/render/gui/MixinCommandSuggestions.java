@@ -34,8 +34,13 @@ public abstract class MixinCommandSuggestions {
     @Final
     EditBox input;
 
+    //? if >= 26.3 {
+    /*@Shadow
+    private void updateUsageInfo(ParseResults<ClientSuggestionProvider> parse, Suggestions suggestions) {}
+    *///?} else {
     @Shadow
     protected abstract void updateUsageInfo();
+    //?}
 
     @SuppressWarnings("unchecked")
     @Inject(method = "updateCommandInfo", at = @At("RETURN"))
@@ -52,7 +57,11 @@ public abstract class MixinCommandSuggestions {
             pendingSuggestions = dispatcher.getCompletionSuggestions(parse, input.getCursorPosition());
             pendingSuggestions.thenRun(() -> {
                 if (pendingSuggestions.isDone()) {
+                    //? if >= 26.3 {
+                    /*updateUsageInfo(currentParse, pendingSuggestions.join());
+                    *///?} else {
                     updateUsageInfo();
+                    //?}
                 }
             });
         }

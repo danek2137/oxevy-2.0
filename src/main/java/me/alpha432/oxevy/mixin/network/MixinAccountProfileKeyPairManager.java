@@ -2,7 +2,11 @@ package me.alpha432.oxevy.mixin.network;
 
 import com.mojang.authlib.exceptions.MinecraftClientException;
 import com.mojang.authlib.minecraft.UserApiService;
+//? if >= 26.3 {
+/*import com.mojang.authlib.services.response.KeyPairResponse;
+*///?} else {
 import com.mojang.authlib.yggdrasil.response.KeyPairResponse;
+//?}
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -18,7 +22,11 @@ public class MixinAccountProfileKeyPairManager {
         method = "fetchProfileKeyPair",
         at = @At(
             value = "INVOKE",
+            //? if >= 26.3 {
+            /*target = "Lcom/mojang/authlib/minecraft/UserApiService;getKeyPair()Lcom/mojang/authlib/services/response/KeyPairResponse;"
+            *///?} else {
             target = "Lcom/mojang/authlib/minecraft/UserApiService;getKeyPair()Lcom/mojang/authlib/yggdrasil/response/KeyPairResponse;"
+            //?}
         )
     )
     private KeyPairResponse oxevy$swallowUnauthorizedKeyPairFetch(UserApiService service) {

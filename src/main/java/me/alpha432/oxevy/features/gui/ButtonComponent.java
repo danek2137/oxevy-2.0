@@ -5,6 +5,9 @@ import me.alpha432.oxevy.features.settings.Setting;
 import me.alpha432.oxevy.util.render.CustomFont;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
 
 import java.awt.Color;
@@ -17,6 +20,9 @@ public class ButtonComponent extends SettingComponent {
     }
     
     @Override
+    //? if >= 26.3
+    //public void render(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    //? if < 26.3
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         boolean hovered = isHovered(mouseX, mouseY);
         Color accent = ClickGuiModule.getInstance().color.getValue();
@@ -35,7 +41,7 @@ public class ButtonComponent extends SettingComponent {
         int textColor = hovered
                 ? new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 255).getRGB()
                 : 0xFFE6E6E6;
-        context.drawString(CustomFont.font(), label, x + 6, y + (height - 8) / 2, textColor);
+        GuiPortCompat.text(context, CustomFont.font(), label, x + 6, y + (height - 8) / 2, textColor);
     }
     
     @Override

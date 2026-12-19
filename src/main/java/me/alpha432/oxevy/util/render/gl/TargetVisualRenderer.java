@@ -1,5 +1,6 @@
 package me.alpha432.oxevy.util.render.gl;
 
+//? if < 26.3 {
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -216,3 +217,19 @@ public class TargetVisualRenderer {
         return net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().position();
     }
 }
+//?} else {
+/*
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.world.entity.LivingEntity;
+
+public class TargetVisualRenderer {
+    public static void drawGlowRing(PoseStack stack, LivingEntity target, float delta, float time, int color, boolean throughWalls) {
+    }
+
+    public static void drawBeam(PoseStack stack, LivingEntity target, float delta, float time, int color, boolean throughWalls) {
+    }
+
+    public static void drawRotatingArc(PoseStack stack, LivingEntity target, float delta, float time, int color, boolean throughWalls) {
+    }
+}
+*///?}

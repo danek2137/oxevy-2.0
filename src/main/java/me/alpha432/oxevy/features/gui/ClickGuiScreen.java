@@ -11,6 +11,9 @@ import me.alpha432.oxevy.util.KeyboardUtil;
 import me.alpha432.oxevy.util.render.CustomFont;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -181,6 +184,9 @@ public class ClickGuiScreen extends Screen {
     // ═══════════════════════════════════════════════════════════════
 
     @Override
+    //? if >= 26.3
+    //public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
+    //? if < 26.3
     public void render(GuiGraphics ctx, int mx, int my, float delta) {
         long now = System.nanoTime();
         float dt = lastFrameNs == 0 ? 0.016f : (float) ((now - lastFrameNs) / 1e9);
@@ -237,7 +243,10 @@ public class ClickGuiScreen extends Screen {
 
         pose.popMatrix();
 
-        super.render(ctx, mx, my, delta);
+    //? if >= 26.3
+    //super.extractRenderState(ctx, mx, my, delta);
+    //? if < 26.3
+    super.render(ctx, mx, my, delta);
     }
 
     /** Reads the ClickGui settings once per frame instead of per draw call. */
@@ -320,6 +329,9 @@ public class ClickGuiScreen extends Screen {
     }
 
     // ── Tabs ───────────────────────────────────────────────────────
+    //? if >= 26.3
+    //private void drawTabs(GuiGraphicsExtractor ctx, int gx, int gy, int mx, int my) {
+    //? if < 26.3
     private void drawTabs(GuiGraphics ctx, int gx, int gy, int mx, int my) {
         ctx.fill(gx, gy, gx + GUI_W, gy + TAB_H, C_PANEL);
 
@@ -339,7 +351,7 @@ public class ClickGuiScreen extends Screen {
             }
 
             int textColor = active ? C_ACCENT : (hover ? C_TXT1 : C_TXT2);
-            ctx.drawString(CustomFont.font(), cat.getName(), tx + 8, gy + (TAB_H - 8) / 2, textColor);
+            GuiPortCompat.text(ctx, CustomFont.font(), cat.getName(), tx + 8, gy + (TAB_H - 8) / 2, textColor);
         }
 
         // Active indicator line with smooth sliding animation
@@ -366,7 +378,7 @@ public class ClickGuiScreen extends Screen {
         int sx = dx - SEARCH_W - 6;
         ctx.fill(sx, gy + 6, sx + SEARCH_W, gy + TAB_H - 6, C_INPUT);
         boolean emptyPrompt = searchText.isEmpty() && !searchFocused;
-        ctx.drawString(CustomFont.font(), emptyPrompt ? HINT_TEXT : searchText,
+        GuiPortCompat.text(ctx, CustomFont.font(), emptyPrompt ? HINT_TEXT : searchText,
                 sx + 6, gy + (TAB_H - 8) / 2, emptyPrompt ? C_TXT3 : C_TXT1);
 
         if (searchFocused) {
@@ -378,6 +390,9 @@ public class ClickGuiScreen extends Screen {
     }
 
     // ── Module List ────────────────────────────────────────────────
+    //? if >= 26.3
+    //private void drawModuleList(GuiGraphicsExtractor ctx, int gx, int gy, int mx, int my, float dt) {
+    //? if < 26.3
     private void drawModuleList(GuiGraphics ctx, int gx, int gy, int mx, int my, float dt) {
         int listTop = gy;
         int listBottom = gy + GUI_H - TAB_H;
@@ -441,7 +456,7 @@ public class ClickGuiScreen extends Screen {
             }
 
             // name color smoothly blends from C_TXT2 to C_TXT1
-            ctx.drawString(CustomFont.font(), mod.getDisplayName(),
+            GuiPortCompat.text(ctx, CustomFont.font(), mod.getDisplayName(),
                     cardLeft + 10, yOff + (CARD_H - 8) / 2, NAME_COLOR_LUT[lut]);
 
             // bind badge
@@ -451,7 +466,7 @@ public class ClickGuiScreen extends Screen {
                 int bw = textWidth(bindStr) + 8;
                 int bx = cardRight - bw - 34;
                 ctx.fill(bx, yOff + 9, bx + bw, yOff + CARD_H - 9, C_BG);
-                ctx.drawString(CustomFont.font(), bindStr, bx + 4, yOff + (CARD_H - 8) / 2, C_ACCENT2);
+                GuiPortCompat.text(ctx, CustomFont.font(), bindStr, bx + 4, yOff + (CARD_H - 8) / 2, C_ACCENT2);
             }
 
             // toggle pill with animated sliding knob and smooth background transition
@@ -468,6 +483,9 @@ public class ClickGuiScreen extends Screen {
     }
 
     // ── Destruct Button ───────────────────────────────────────────
+    //? if >= 26.3
+    //private void drawDestructButton(GuiGraphicsExtractor ctx, int dx, int dy, int mx, int my) {
+    //? if < 26.3
     private void drawDestructButton(GuiGraphics ctx, int dx, int dy, int mx, int my) {
         boolean hover = mx >= dx && mx < dx + DESTRUCT_BTN_W && my >= dy && my < dy + DESTRUCT_BTN_H;
 
@@ -499,10 +517,13 @@ public class ClickGuiScreen extends Screen {
             labelW = DESTRUCT_W;
             txt = 0xFFF0B0B0;
         }
-        ctx.drawString(CustomFont.font(), label, dx + (DESTRUCT_BTN_W - labelW) / 2, dy + (DESTRUCT_BTN_H - 8) / 2, txt);
+        GuiPortCompat.text(ctx, CustomFont.font(), label, dx + (DESTRUCT_BTN_W - labelW) / 2, dy + (DESTRUCT_BTN_H - 8) / 2, txt);
     }
 
     // ── Settings Panel ─────────────────────────────────────────────
+    //? if >= 26.3
+    //private void drawSettingsPanel(GuiGraphicsExtractor ctx, int px, int py, int mx, int my, float dt) {
+    //? if < 26.3
     private void drawSettingsPanel(GuiGraphics ctx, int px, int py, int mx, int my, float dt) {
         int pRight = px + RIGHT_W;
         int pBottom = py + GUI_H - TAB_H;
@@ -510,7 +531,7 @@ public class ClickGuiScreen extends Screen {
         ctx.fill(px, py, pRight, pBottom, C_PANEL);
 
         if (selModule == null) {
-            ctx.drawString(CustomFont.font(), HINT_TEXT,
+            GuiPortCompat.text(ctx, CustomFont.font(), HINT_TEXT,
                     px + (RIGHT_W - HINT_W) / 2,
                     py + (GUI_H - TAB_H - 8) / 2,
                     C_TXT3);
@@ -518,11 +539,11 @@ public class ClickGuiScreen extends Screen {
         }
 
         // header
-        ctx.drawString(CustomFont.font(), selModule.getDisplayName(), px + 12, py + 10, C_TXT1);
+        GuiPortCompat.text(ctx, CustomFont.font(), selModule.getDisplayName(), px + 12, py + 10, C_TXT1);
         ctx.fill(px + 8, py + 24, pRight - 8, py + 25, C_SEP);
 
         // close hint
-        ctx.drawString(CustomFont.font(), CLOSE_TEXT, pRight - 8 - CLOSE_W, py + 10, C_TXT3);
+        GuiPortCompat.text(ctx, CustomFont.font(), CLOSE_TEXT, pRight - 8 - CLOSE_W, py + 10, C_TXT3);
 
         // module enable/disable switch (matches the module list pill)
         int swW = 26;
@@ -581,10 +602,13 @@ public class ClickGuiScreen extends Screen {
     }
 
     // ── Footer ─────────────────────────────────────────────────────
+    //? if >= 26.3
+    //private void drawFooter(GuiGraphicsExtractor ctx, int gx, int gyBottom) {
+    //? if < 26.3
     private void drawFooter(GuiGraphics ctx, int gx, int gyBottom) {
         int fy = gyBottom - 18;
         ctx.fill(gx, fy, gx + GUI_W, gyBottom, C_PANEL);
-        ctx.drawString(CustomFont.font(), FOOTER_TEXT, gx + (GUI_W - FOOTER_W) / 2, fy + 5, C_TXT3);
+        GuiPortCompat.text(ctx, CustomFont.font(), FOOTER_TEXT, gx + (GUI_W - FOOTER_W) / 2, fy + 5, C_TXT3);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -797,7 +821,7 @@ public class ClickGuiScreen extends Screen {
         int key = input.key();
 
         if (listeningBindSetting != null) {
-            Bind val = key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE ? Bind.none() : new Bind(key);
+            Bind val = key == GuiPortCompat.KEY_ESCAPE ? Bind.none() : new Bind(key);
             listeningBindSetting.setValue(val);
             listeningBindSetting = null;
             for (SettingComponent c : settingComponents.values()) {
@@ -808,10 +832,10 @@ public class ClickGuiScreen extends Screen {
 
         if (focusedStringSetting != null) {
             switch (key) {
-                case org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE,
-                     org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER,
-                     org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER -> focusedStringSetting = null;
-                case org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE -> {
+                case GuiPortCompat.KEY_ESCAPE,
+                     GuiPortCompat.KEY_ENTER,
+                     GuiPortCompat.KEY_KP_ENTER -> focusedStringSetting = null;
+                case GuiPortCompat.KEY_BACKSPACE -> {
                     String s = focusedStringSetting.getValue();
                     if (!s.isEmpty()) focusedStringSetting.setValue(s.substring(0, s.length() - 1));
                 }
@@ -821,18 +845,18 @@ public class ClickGuiScreen extends Screen {
 
         if (searchFocused) {
             switch (key) {
-                case org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE -> {
+                case GuiPortCompat.KEY_BACKSPACE -> {
                     if (!searchText.isEmpty()) searchText = searchText.substring(0, searchText.length() - 1);
                     scrollOffset = 0;
                     return true;
                 }
-                case org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE -> { searchText = ""; scrollOffset = 0; return true; }
-                case org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE -> { searchFocused = false; return true; }
+                case GuiPortCompat.KEY_DELETE -> { searchText = ""; scrollOffset = 0; return true; }
+                case GuiPortCompat.KEY_ESCAPE -> { searchFocused = false; return true; }
             }
             return true;
         }
 
-        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+        if (key == GuiPortCompat.KEY_ESCAPE) {
             if (selModule != null) {
                 selectModule(null);
             } else {
@@ -1007,6 +1031,9 @@ public class ClickGuiScreen extends Screen {
     }
 
     @Override
+    //? if >= 26.3
+    //public void extractBackground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {}
+    //? if < 26.3
     public void renderBackground(GuiGraphics ctx, int mx, int my, float delta) {}
 
     public Category getSelectedCategory() { return selCategory; }

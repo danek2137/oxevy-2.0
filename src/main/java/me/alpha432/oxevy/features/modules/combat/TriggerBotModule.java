@@ -3,6 +3,8 @@ package me.alpha432.oxevy.features.modules.combat;
 import me.alpha432.oxevy.Oxevy;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.ScreenUtil;
+import me.alpha432.oxevy.util.SwingUtil;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,7 +39,7 @@ public class TriggerBotModule extends Module {
 
         if (!attackWhileBlocking.getValue() && mc.player.isUsingItem()) return;
 
-        if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen) return;
+        if (ScreenUtil.current() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen) return;
 
         attackCooldown = Math.max(0, attackCooldown - 1);
 
@@ -51,7 +53,7 @@ public class TriggerBotModule extends Module {
         if (attackCooldown > 0) return;
 
         mc.gameMode.attack(mc.player, target);
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        SwingUtil.swingMainHand();
         attackCooldown = Math.max(1, 20 / cps.getValue());
     }
 

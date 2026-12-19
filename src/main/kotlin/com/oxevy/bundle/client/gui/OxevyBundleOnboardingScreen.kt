@@ -1,0 +1,2727 @@
+@file:OptIn(ExperimentalOneConfigUiApi::class)
+
+package com.oxevy.bundle.client.gui
+
+import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import org.polyfrost.compose.text.Font
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.TitleScreen
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import org.polyfrost.compose.backend.drawPoly
+import org.polyfrost.compose.render.FilterQuality
+import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.a11y.A11y
+import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
+import org.polyfrost.oneconfig.api.ui.v1.a11y.Announce
+import org.polyfrost.oneconfig.api.ui.v1.components.Icon
+import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigUITheme
+import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
+import org.polyfrost.oneconfig.internal.ui.screens.ModCard as OneConfigModCard
+import com.oxevy.bundle.client.OxevyBundleConfig
+import com.oxevy.bundle.client.OxevyBundlePauseConfig
+import com.oxevy.bundle.client.OxevyBundleScreensConfig
+import com.oxevy.bundle.client.gui.pausescreen.PauseScreenStyle
+import com.oxevy.bundle.client.features.AdaptiveBlurDefaults
+import com.oxevy.bundle.client.features.BlockHighlightDraft
+import com.oxevy.bundle.client.features.BlockHighlightPresets
+import com.oxevy.bundle.client.features.BlockHighlightStyle
+import com.oxevy.bundle.client.features.OnboardingFeatures
+import com.oxevy.bundle.client.features.OnboardingFeatures.ModCard
+import com.oxevy.bundle.client.gui.preview.BlockHighlightRenderer
+import com.oxevy.bundle.client.gui.preview.UnityMotionBlur
+import com.oxevy.bundle.client.gui.preview.VanillaTextures
+import com.oxevy.bundle.client.gui.lobbyshell.LobbyIcon
+import com.oxevy.bundle.client.gui.lobbyshell.LobbyLayout
+import com.oxevy.bundle.client.gui.lobbyshell.StartupAccessibility
+import com.oxevy.bundle.client.gui.lobbyshell.panel
+import com.oxevy.bundle.client.legal.LegalDocument
+import com.oxevy.bundle.client.lobby.LobbyFraming
+import com.oxevy.bundle.client.legal.LegalDocuments
+import com.oxevy.bundle.client.lobby.StartupOverlay
+import com.oxevy.bundle.client.privacy.PrivacyEnforcement
+import com.oxevy.bundle.client.utils.ClientPlatform
+import com.oxevy.bundle.compat.Mods
+import com.oxevy.bundle.privacy.LauncherEnvironment
+import com.oxevy.bundle.privacy.PrivacyConsent
+import org.polyfrost.oneconfig.api.ui.v1.components.Badge
+import org.polyfrost.oneconfig.api.ui.v1.components.ButtonDefaults
+import org.polyfrost.oneconfig.api.ui.v1.components.Chip
+import org.polyfrost.oneconfig.api.ui.v1.components.ChipDefaults
+import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
+import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
+import org.polyfrost.compose.host.BackStack
+import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
+import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonStyle
+import org.polyfrost.oneconfig.api.ui.v1.components.LinkText
+import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
+import org.polyfrost.oneconfig.api.ui.v1.components.SelectionDefaults
+import org.polyfrost.oneconfig.api.ui.v1.components.Select
+import org.polyfrost.oneconfig.api.ui.v1.components.Placement
+import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
+import org.polyfrost.oneconfig.api.ui.v1.components.Slider
+import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
+import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
+import org.polyfrost.oneconfig.api.ui.v1.components.UiSound
+import org.polyfrost.oneconfig.api.ui.v1.components.playUiSound
+import org.polyfrost.oneconfig.api.ui.v1.components.cardSelection
+import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
+import org.polyfrost.oneconfig.api.ui.v1.components.selectableCard
+import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
+import org.polyfrost.oneconfig.api.ui.v1.theme.contrastAgainst
+import androidx.compose.ui.graphics.lerp
+import java.util.Locale
+import kotlin.io.path.exists
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+
+//? if >= 26.1 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor
+*///?}
+
+//? if > 1.8.9 && < 26.1 {
+import net.minecraft.client.gui.GuiGraphics
+//?}
+
+class OxevyBundleOnboardingScreen :
+    OneConfigComposeScreen(previous = null, renderMode = OneConfigComposeScreen.RenderMode.Continuous) {
+    private var firstFrameDrawn = false
+
+    // consuming Escape here rather than via shouldCloseOnEsc, since OneConfig hands unhandled keys straight to Screen on 1.8.9
+    override fun handleKeyPressed(key: Int, modifiers: Int): Boolean =
+        StartupAccessibility.handleKey(key, modifiers) || OnboardingKeyCapture.capture(key) || key == InputConstants.KEY_ESCAPE
+
+    //? if = 1.8.9 {
+    /*override fun init() {
+        MenuPanorama.legacyPanorama()
+        super.init()
+    }
+
+    override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
+        super.render(mouseX, mouseY, tickDelta)
+        MenuBackgroundPass.renderInline()
+        StartupAccessibility.frame()
+    }
+    *///?} elif <26.1 {
+    override fun render(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) {
+        renderPanorama(ctx, tickDelta)
+        if (firstFrameDrawn) {
+            val gameRenderer = Minecraft.getInstance().gameRenderer
+            //? if <1.21.4 {
+            /*gameRenderer.processBlurEffect(tickDelta)
+            *///?} else {
+            gameRenderer.processBlurEffect()
+            //?}
+        }
+        MenuBackgroundPass.renderInline(ctx)
+        super.render(ctx, mouseX, mouseY, tickDelta)
+        firstFrameDrawn = true
+        StartupAccessibility.frame()
+    }
+
+    override fun renderBackground(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) = Unit
+    //?} else {
+    /*override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+        if (MenuPanorama.panoramaReady()) {
+            Minecraft.getInstance().gameRenderer
+                //? if >= 26.2 {
+                /*.panorama()
+                .extractRenderState(ctx, width, height)
+                *///?} else {
+                .getPanorama()
+                .extractRenderState(ctx, width, height, true)
+                //?}
+        }
+        ctx.blurBeforeThisStratum()
+        MenuBackgroundPass.renderInline(ctx)
+        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
+        StartupAccessibility.frame()
+    }
+
+    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) = Unit
+    *///?}
+
+    @Composable
+    override fun Content() {
+        ProvidePopupSounds(false) { OnboardingFlow(OnboardingHost.Screen) { ClientPlatform.setScreen(TitleScreen()) } }
+    }
+}
+
+internal enum class OnboardingHost { Screen, Lobby }
+
+@Composable
+internal fun OnboardingFlow(
+    host: OnboardingHost,
+    modifier: Modifier = Modifier,
+    withTerms: Boolean = true,
+    onFinished: () -> Unit,
+) {
+    val lobbyHost = host == OnboardingHost.Lobby
+    val accessibilityStep = remember { StartupAccessibility.pending() }
+    val needsTerms = remember { withTerms && PrivacyConsent.needsPrompt() }
+    val needsSettings = remember { !OxevyBundleConfig.onboardingCompleted }
+    val needsModSettings = remember { OnboardingFeatures.needsModSettingsChoice() }
+    val needsBlurChoice = remember { OnboardingFeatures.needsMotionBlurChoice() }
+    val owedGuides = remember { OnboardingFeatures.pendingGuides().mapNotNull(ModGuide::of).toSet() }
+    val showsModSettings = remember {
+        (needsSettings || needsModSettings) && OnboardingFeatures.modsPageAvailable
+    }
+    val modReads = remember { ModReads.read(showsModSettings) }
+    val offeredCards = remember {
+        OnboardingFeatures.newModCards(OxevyBundleConfig.onboardingModSettingsVersion, modReads.cards)
+    }
+    val sprintStep = needsSettings && OnboardingFeatures.polySprintAvailable
+    val watermarkStep = remember { LauncherEnvironment.isOxevyBundle && !OxevyBundleConfig.watermarkAsked }
+    val screensStep = remember { needsSettings || !OxevyBundleScreensConfig.onboardingAsked }
+    var guides by remember { mutableStateOf(owedGuides) }
+    val pages = remember(guides) {
+        buildList {
+            if (accessibilityStep) add(OnboardingStep.Accessibility)
+            if (needsTerms) add(OnboardingStep.Terms)
+            if (needsSettings) add(OnboardingStep.LookAndFeel)
+            if (screensStep) add(OnboardingStep.Screens)
+            if (showsModSettings) {
+                if (sprintStep) add(OnboardingStep.Sprint)
+                offeredCards.filter { it != ModCard.BLOCK_HIGHLIGHT }
+                    .chunked(MOD_CARDS_PER_PAGE)
+                    .forEach { add(OnboardingStep.Mods(it)) }
+                if (ModCard.BLOCK_HIGHLIGHT in offeredCards) add(OnboardingStep.BlockHighlight)
+            }
+            if (watermarkStep) add(OnboardingStep.Watermark)
+            if (needsBlurChoice) add(OnboardingStep.MotionBlur)
+            guides.sortedBy { it.ordinal }.forEach { add(OnboardingStep.Guide(it)) }
+            if (!lobbyHost && (needsSettings || needsModSettings)) add(OnboardingStep.Done)
+        }.ifEmpty { listOf(OnboardingStep.Done) }
+    }
+    var page by remember { mutableIntStateOf(0) }
+    var legalDocument by remember { mutableStateOf<LegalDocument?>(null) }
+    var lightTheme by remember { mutableStateOf(OneConfigTheme.active?.isLightTheme ?: OxevyBundleConfig.onboardingLightTheme) }
+    var uiStyle by remember {
+        mutableIntStateOf(OneConfigTheme.active?.let(OnboardingFeatures::uiStyleOf) ?: OxevyBundleConfig.onboardingUiStyle)
+    }
+    var toggleSprint by remember { mutableStateOf(OxevyBundleConfig.onboardingToggleSprint) }
+    var watermark by remember { mutableStateOf(OxevyBundleConfig.watermarkEnabled) }
+    var screens by remember { mutableStateOf(ScreenPart.shown.associateWith { it.read() }) }
+    var grassMode by remember { mutableIntStateOf(OnboardingFeatures.BETTER_GRASS_OFF) }
+    var fireHeight by remember { mutableStateOf(modReads.fireHeight ?: OxevyBundleConfig.onboardingFireOverlayHeight) }
+    var fireOpacity by remember {
+        mutableStateOf(modReads.fireOpacity ?: OxevyBundleConfig.onboardingFireOverlayOpacity)
+    }
+    var shieldHeight by remember { mutableStateOf(modReads.shield ?: OxevyBundleConfig.onboardingShieldHeight) }
+    var horseOpacity by remember { mutableStateOf(modReads.horse ?: OxevyBundleConfig.onboardingHorseOpacity) }
+    var waveyCapes by remember { mutableStateOf(false) }
+    var skinLayers by remember { mutableStateOf(false) }
+    var dynamicLights by remember { mutableIntStateOf(OxevyBundleConfig.onboardingDynamicLightsMode) }
+    var gamma by remember {
+        mutableStateOf((modReads.gamma ?: OxevyBundleConfig.onboardingGamma).clampGamma())
+    }
+    var gammaToggled by remember {
+        mutableStateOf((modReads.gammaToggled ?: OxevyBundleConfig.onboardingGammaToggled).clampGamma())
+    }
+    var gammaSmooth by remember { mutableStateOf(modReads.gammaSmooth ?: OxevyBundleConfig.onboardingGammaSmooth) }
+    val blockHighlightPresets = remember {
+        if (modReads.blockHighlight != null) BlockHighlightPresets.presetJsons() else emptyMap()
+    }
+    var blockHighlight by remember {
+        mutableStateOf(modReads.blockHighlight ?: OxevyBundleConfig.onboardingBlockHighlightConfig)
+    }
+    var blockHighlightBase by remember {
+        mutableIntStateOf(
+            BlockHighlightPresets.NAMES.indexOfFirst { name ->
+                blockHighlightPresets[name]?.let { runCatching { BlockHighlightDraft(blockHighlight).matches(it) }.getOrNull() } == true
+            }.coerceAtLeast(0),
+        )
+    }
+    val touched = remember { mutableSetOf<ModCard>() }
+    fun markTouched(card: ModCard) {
+        touched += card
+        ModGuide.of(card)?.let { guides = guides + it }
+    }
+    fun <T> touch(card: ModCard, old: T, new: T) {
+        if (old != new) markTouched(card)
+    }
+    var motionBlur by remember { mutableIntStateOf(OxevyBundleConfig.onboardingMotionBlur.coerceIn(1, MOTION_BLUR_MAX)) }
+    var blurMode by remember { mutableIntStateOf(OnboardingFeatures.MOTION_BLUR_UNSET) }
+    var blurSampleTimedOut by remember { mutableStateOf(false) }
+    var blurPickedManually by remember { mutableStateOf(false) }
+    var maxGuiScale by remember { mutableIntStateOf(OnboardingFeatures.maxGuiScale()) }
+    var chosenGuiScale by remember {
+        mutableIntStateOf(
+            //? if > 1.8.9 {
+            if (Mods.guiSlider) Minecraft.getInstance().window.guiScale.toInt() else Minecraft.getInstance().options.guiScale().get().coerceIn(0, maxGuiScale),
+            //?} else {
+            /*Minecraft.getInstance().options.guiScale.coerceIn(0, maxGuiScale),
+            *///?}
+        )
+    }
+    val guiScale = if (chosenGuiScale <= 0) 0 else minOf(chosenGuiScale, maxGuiScale)
+    LaunchedEffect(Unit) {
+        while (true) {
+            withFrameNanos { }
+            val latest = OnboardingFeatures.maxGuiScale()
+            if (latest == maxGuiScale) continue
+            maxGuiScale = latest
+            OnboardingFeatures.applyGuiScale(if (chosenGuiScale <= 0) 0 else minOf(chosenGuiScale, latest), persist = false)
+        }
+    }
+    var themeShown by remember { mutableStateOf(false) }
+    LaunchedEffect(lightTheme, uiStyle) {
+        if (needsSettings) OnboardingFeatures.applyTheme(lightTheme, uiStyle)
+        if (lobbyHost && themeShown) LobbyFraming.react(LobbyFraming.Reaction.GLANCE)
+        themeShown = true
+    }
+    val finish = {
+        if (needsSettings) {
+            OxevyBundleConfig.onboardingLightTheme = lightTheme
+            OxevyBundleConfig.onboardingUiStyle = uiStyle
+            OxevyBundleConfig.onboardingGuiScale = chosenGuiScale
+            OxevyBundleConfig.onboardingToggleSprint = toggleSprint
+        }
+        if (showsModSettings) {
+            val startedAtVersion = OxevyBundleConfig.onboardingModSettingsVersion
+            fun <T> chosen(card: ModCard, value: T, stored: T): T = if (card in offeredCards) value else stored
+            OxevyBundleConfig.onboardingBetterGrassMode =
+                chosen(ModCard.GRASS, grassMode, OxevyBundleConfig.onboardingBetterGrassMode)
+            OxevyBundleConfig.onboardingFireOverlayHeight =
+                chosen(ModCard.FIRE_OVERLAY, fireHeight, OxevyBundleConfig.onboardingFireOverlayHeight)
+            OxevyBundleConfig.onboardingFireOverlayOpacity =
+                chosen(ModCard.FIRE_OVERLAY, fireOpacity, OxevyBundleConfig.onboardingFireOverlayOpacity)
+            OxevyBundleConfig.onboardingShieldHeight =
+                chosen(ModCard.SHIELD_HEIGHT, shieldHeight, OxevyBundleConfig.onboardingShieldHeight)
+            OxevyBundleConfig.onboardingHorseOpacity =
+                chosen(ModCard.MOUNT, horseOpacity, OxevyBundleConfig.onboardingHorseOpacity)
+            OxevyBundleConfig.onboardingWaveyCapes =
+                chosen(ModCard.CAPES, waveyCapes, OxevyBundleConfig.onboardingWaveyCapes)
+            OxevyBundleConfig.onboardingSkinLayers =
+                chosen(ModCard.SKIN_LAYERS, skinLayers, OxevyBundleConfig.onboardingSkinLayers)
+            if (grassMode != modReads.grass) touched += ModCard.GRASS
+            if (waveyCapes != modReads.capes) touched += ModCard.CAPES
+            if (skinLayers != modReads.layers) touched += ModCard.SKIN_LAYERS
+            OxevyBundleConfig.onboardingGamma =
+                chosen(ModCard.GAMMA, gamma, OxevyBundleConfig.onboardingGamma)
+            OxevyBundleConfig.onboardingGammaToggled =
+                chosen(ModCard.GAMMA, gammaToggled, OxevyBundleConfig.onboardingGammaToggled)
+            OxevyBundleConfig.onboardingGammaSmooth =
+                chosen(ModCard.GAMMA, gammaSmooth, OxevyBundleConfig.onboardingGammaSmooth)
+            OxevyBundleConfig.onboardingDynamicLightsMode =
+                chosen(ModCard.DYNAMIC_LIGHTS, dynamicLights, OxevyBundleConfig.onboardingDynamicLightsMode)
+            if (dynamicLights != modReads.dynamicLights) touched += ModCard.DYNAMIC_LIGHTS
+            if (ModCard.BLOCK_HIGHLIGHT in touched) OxevyBundleConfig.onboardingBlockHighlightConfig = blockHighlight
+            val available = OnboardingFeatures.availableCards
+            fun settled(card: ModCard, current: Boolean) =
+                OnboardingFeatures.settledAfterRun(
+                    card, offeredCards, available, touched, current, startedAtVersion,
+                )
+            OxevyBundleConfig.onboardingBetterGrassSettled =
+                settled(ModCard.GRASS, OxevyBundleConfig.onboardingBetterGrassSettled)
+            OxevyBundleConfig.onboardingFireOverlaySettled =
+                settled(ModCard.FIRE_OVERLAY, OxevyBundleConfig.onboardingFireOverlaySettled)
+            OxevyBundleConfig.onboardingShieldHeightSettled =
+                settled(ModCard.SHIELD_HEIGHT, OxevyBundleConfig.onboardingShieldHeightSettled)
+            OxevyBundleConfig.onboardingMountOpacitySettled =
+                settled(ModCard.MOUNT, OxevyBundleConfig.onboardingMountOpacitySettled)
+            OxevyBundleConfig.onboardingWaveyCapesSettled =
+                settled(ModCard.CAPES, OxevyBundleConfig.onboardingWaveyCapesSettled)
+            OxevyBundleConfig.onboardingSkinLayersSettled =
+                settled(ModCard.SKIN_LAYERS, OxevyBundleConfig.onboardingSkinLayersSettled)
+            OxevyBundleConfig.onboardingGammaSettled =
+                settled(ModCard.GAMMA, OxevyBundleConfig.onboardingGammaSettled)
+            OxevyBundleConfig.onboardingBlockHighlightSettled =
+                settled(ModCard.BLOCK_HIGHLIGHT, OxevyBundleConfig.onboardingBlockHighlightSettled)
+            OxevyBundleConfig.onboardingDynamicLightsSettled =
+                settled(ModCard.DYNAMIC_LIGHTS, OxevyBundleConfig.onboardingDynamicLightsSettled)
+            OxevyBundleConfig.onboardingModSettingsVersion =
+                OnboardingFeatures.completedModSettingsVersion(startedAtVersion, available)
+        }
+        if (needsBlurChoice && blurMode != OnboardingFeatures.MOTION_BLUR_UNSET) {
+            OxevyBundleConfig.onboardingMotionBlurMode = blurMode
+            OxevyBundleConfig.onboardingMotionBlur = motionBlur
+            OxevyBundleConfig.onboardingPolyBlurApplied = false
+            OxevyBundleConfig.adaptiveBlurApplied = true
+        }
+        if (watermarkStep) {
+            OxevyBundleConfig.watermarkEnabled = watermark
+            OxevyBundleConfig.watermarkAsked = true
+        }
+        if (screensStep) {
+            screens.forEach { (part, ours) -> part.write(ours) }
+            OxevyBundleScreensConfig.onboardingAsked = true
+            OxevyBundleScreensConfig.save()
+            OxevyBundlePauseConfig.save()
+        }
+        OnboardingFeatures.markGuidesShown(guides.map { it.card })
+        OxevyBundleConfig.onboardingCompleted = true
+        OxevyBundleConfig.save()
+        if (needsSettings) {
+            OnboardingFeatures.applySavedSettings()
+        } else {
+            if (showsModSettings) OnboardingFeatures.applySavedModSettings()
+            if (needsBlurChoice) OnboardingFeatures.applySavedMotionBlur()
+        }
+        onFinished()
+    }
+
+    val skipSetup = {
+        if (needsBlurChoice && blurMode == OnboardingFeatures.MOTION_BLUR_UNSET) {
+            blurMode = OnboardingFeatures.MOTION_BLUR_KEEP
+        }
+        finish()
+    }
+
+    val onBlurPage = pages[page] == OnboardingStep.MotionBlur
+    val waitingForOptimization = onBlurPage && !AdaptiveBlurDefaults.sampled && !blurPickedManually
+    LaunchedEffect(onBlurPage) {
+        if (onBlurPage && !blurSampleTimedOut) {
+            delay(BLUR_SAMPLE_TIMEOUT_MILLIS)
+            blurSampleTimedOut = true
+        }
+    }
+
+    val recordLegalChoice = { accepted: Boolean ->
+        val document = legalDocument
+        if (accepted) {
+            PrivacyConsent.accept(document?.version ?: 0, document?.resolvedPrivacyVersion ?: 0)
+        } else {
+            PrivacyConsent.decline()
+        }
+        PrivacyEnforcement.syncConfig()
+        PrivacyEnforcement.apply()
+        if (lobbyHost) LobbyFraming.react(if (accepted) LobbyFraming.Reaction.WAVE else LobbyFraming.Reaction.NOD)
+    }
+    val advance: () -> Unit = {
+        if (lobbyHost && page < pages.size - 1 && pages[page] != OnboardingStep.Terms) LobbyFraming.react(LobbyFraming.Reaction.NOD)
+        if (page == pages.size - 1) finish() else page++
+    }
+    val answerTerms = { accepted: Boolean ->
+        recordLegalChoice(accepted)
+        advance()
+    }
+    val leaveAccessibility = {
+        StartupAccessibility.finish()
+        advance()
+    }
+
+    val current = pages[page]
+    val onTerms = current == OnboardingStep.Terms
+    val onAccessibility = current == OnboardingStep.Accessibility
+    val blurUnanswered = onBlurPage && blurMode == OnboardingFeatures.MOTION_BLUR_UNSET
+    val onNext: () -> Unit = when {
+        onTerms -> ({ answerTerms(true) })
+        onAccessibility -> leaveAccessibility
+        else -> advance
+    }
+    val nextEnabled = !waitingForOptimization && !blurUnanswered
+    val nextBlocked = when {
+        waitingForOptimization -> "Checking your frame rate. Wait a few seconds or pick manually."
+        blurUnanswered -> "Choose a mode to continue."
+        else -> null
+    }
+    val onBack: (() -> Unit)? = if (page > 0) ({ page-- }) else null
+    SideEffect { OnboardingKeys.update(page, if (nextEnabled) onNext else null, onBack, nextBlocked) }
+    DisposableEffect(Unit) { onDispose { OnboardingKeys.clear() } }
+    if (!onAccessibility) Announce(pageSpeech(current, page, waitingForOptimization))
+
+    val pageContent: @Composable () -> Unit = {
+        when (val step = pages[page]) {
+            OnboardingStep.Accessibility -> AccessibilityPage(leaveAccessibility)
+            OnboardingStep.Terms ->
+                TermsPage(
+                    legalDocument,
+                    { legalDocument = it },
+                    if (lobbyHost) LOBBY_TERMS_TOP else TERMS_CONTENT_TOP,
+                )
+            OnboardingStep.LookAndFeel ->
+                LookAndFeelPage(
+                    lightTheme, { lightTheme = it },
+                    uiStyle, { uiStyle = it },
+                    guiScale, maxGuiScale, { chosenGuiScale = it },
+                )
+            OnboardingStep.Screens -> ScreensPage(screens) { screens = it }
+            OnboardingStep.Sprint -> SprintPage(toggleSprint) { toggleSprint = it }
+            is OnboardingStep.Mods -> {
+                Header("Continuing with", "Mods")
+                ModCardRow(step.cards.size) {
+                    step.cards.forEach { card ->
+                        when (card) {
+                            ModCard.GRASS ->
+                                BetterGrassCard(grassMode) {
+                                    touch(ModCard.GRASS, grassMode, it)
+                                    grassMode = it
+                                }
+                            ModCard.FIRE_OVERLAY ->
+                                FireOverlayCard(
+                                    fireHeight,
+                                    { touch(ModCard.FIRE_OVERLAY, fireHeight, it); fireHeight = it },
+                                    fireOpacity,
+                                    {
+                                        touch(ModCard.FIRE_OVERLAY, fireOpacity, it)
+                                        fireOpacity = it
+                                    },
+                                )
+                            ModCard.SHIELD_HEIGHT ->
+                                ShieldHeightCard(shieldHeight) {
+                                    touch(ModCard.SHIELD_HEIGHT, shieldHeight, it)
+                                    shieldHeight = it
+                                }
+                            ModCard.MOUNT ->
+                                MountOpacityCard(horseOpacity) {
+                                    touch(ModCard.MOUNT, horseOpacity, it)
+                                    horseOpacity = it
+                                }
+                            ModCard.CAPES ->
+                                WaveyCapesCard(waveyCapes) {
+                                    touch(ModCard.CAPES, waveyCapes, it)
+                                    waveyCapes = it
+                                }
+                            ModCard.SKIN_LAYERS ->
+                                SkinLayersCard(skinLayers) {
+                                    touch(ModCard.SKIN_LAYERS, skinLayers, it)
+                                    skinLayers = it
+                                }
+                            ModCard.GAMMA ->
+                                FullbrightCard(
+                                    gamma, { touch(ModCard.GAMMA, gamma, it); gamma = it },
+                                    gammaToggled,
+                                    {
+                                        touch(ModCard.GAMMA, gammaToggled, it)
+                                        gammaToggled = it
+                                    },
+                                    gammaSmooth,
+                                    {
+                                        touch(ModCard.GAMMA, gammaSmooth, it)
+                                        gammaSmooth = it
+                                    },
+                                )
+                            ModCard.DYNAMIC_LIGHTS ->
+                                DynamicLightsCard(dynamicLights) {
+                                    touch(ModCard.DYNAMIC_LIGHTS, dynamicLights, it)
+                                    dynamicLights = it
+                                }
+                            ModCard.BLOCK_HIGHLIGHT -> Unit
+                        }
+                    }
+                }
+            }
+            OnboardingStep.Watermark -> WatermarkPage(watermark) { watermark = it }
+            OnboardingStep.MotionBlur ->
+                if (waitingForOptimization) {
+                    OptimizingPage(blurSampleTimedOut) { blurPickedManually = true }
+                } else {
+                    MotionBlurPage(
+                        blurMode,
+                        { blurMode = it },
+                        motionBlur,
+                        { motionBlur = it },
+                        showRecommendation = !blurPickedManually,
+                    )
+                }
+            OnboardingStep.BlockHighlight ->
+                BlockHighlightPage(
+                    blockHighlight,
+                    blockHighlightBase,
+                    blockHighlightPresets,
+                    onEdit = {
+                        touch(ModCard.BLOCK_HIGHLIGHT, blockHighlight, it)
+                        blockHighlight = it
+                    },
+                    onBase = { blockHighlightBase = it },
+                )
+            is OnboardingStep.Guide -> GuidePage(step.guide)
+            OnboardingStep.Done -> DonePage()
+        }
+    }
+
+    val content: @Composable () -> Unit = {
+        Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Page)) { pageContent() }
+        val lastPage = page == pages.size - 1
+        Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Bar)) {
+            BottomNavigation(
+                page,
+                pages.size,
+                onSkip = if (onAccessibility) leaveAccessibility else skipSetup,
+                onBack = { page-- },
+                onNext = onNext,
+                nextEnabled = nextEnabled,
+                allowSkip = onAccessibility || (!onTerms && !onBlurPage && !lastPage),
+                hint = if (blurUnanswered && !waitingForOptimization) "Choose a mode to continue" else null,
+                nextBlocked = nextBlocked,
+                nextLabel = when {
+                    onAccessibility -> StartupAccessibility.continueLabel()
+                    onTerms -> "Agree"
+                    current is OnboardingStep.Guide -> "Got it"
+                    else -> null
+                },
+                secondaryLabel = if (onTerms) "Decline" else null,
+                onSecondary = { answerTerms(false) },
+                skipFocused = onAccessibility && StartupAccessibility.focused(StartupAccessibility.Control.Skip),
+                nextFocused = onAccessibility && StartupAccessibility.focused(StartupAccessibility.Control.Continue),
+            )
+        }
+    }
+
+    if (lobbyHost) {
+        val outer = LocalDensity.current
+        val accessibility = pages[page] == OnboardingStep.Accessibility
+        val compact = pages[page] == OnboardingStep.Terms || accessibility
+        val panelWidth by animateFloatAsState(if (compact) TERMS_PANEL_WIDTH else PANEL_WIDTH, animationSpec = panelSpec())
+        val panelHeight by animateFloatAsState(
+            when {
+                accessibility -> accessibilityPanelHeight()
+                compact -> LOBBY_TERMS_HEIGHT
+                else -> PANEL_HEIGHT
+            },
+            animationSpec = panelSpec(),
+        )
+        CompositionLocalProvider(
+            LocalDensity provides Density(usableScale(outer.density * LOBBY_PANEL_SCALE), usableScale(outer.fontScale)),
+            LocalPanelWidth provides panelWidth,
+            LocalPanelHeight provides panelHeight,
+        ) {
+            var grow by remember { mutableStateOf(StartupOverlay.cardGrow) }
+            LaunchedEffect(Unit) {
+                while (grow < 1f) {
+                    withFrameNanos { }
+                    grow = StartupOverlay.cardGrow
+                }
+            }
+            val shownWidth = CARD_PILL_WIDTH + (panelWidth - CARD_PILL_WIDTH) * grow
+            val shownHeight = CARD_PILL_HEIGHT + (panelHeight - CARD_PILL_HEIGHT) * grow
+            val rise = (1f - grow) * (CARD_PILL_CENTER - panelHeight / 2f)
+            Box(modifier.width(PANEL_WIDTH.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.offset(0.dp, rise.dp).size(shownWidth.dp, shownHeight.dp).panel()) {
+                    Box(
+                        Modifier
+                            .wrapContentSize(Alignment.TopStart, unbounded = true)
+                            .offset(((shownWidth - panelWidth) / 2f).dp, ((shownHeight - panelHeight) / 2f - rise).dp)
+                            .size(panelWidth.dp, panelHeight.dp)
+                            .graphicsLayer { alpha = ((grow - CARD_CONTENT_DELAY) / (1f - CARD_CONTENT_DELAY)).coerceIn(0f, 1f) },
+                    ) { content() }
+                }
+            }
+        }
+        return
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().a11yRoot()) {
+        val effectiveGuiScale = if (guiScale <= 0) maxGuiScale else guiScale
+        val containFit = minOf(maxWidth.value / DESIGN_WIDTH, maxHeight.value / DESIGN_HEIGHT)
+            .takeIf { it.isFinite() && it > 0f } ?: 1f
+        val scale = minOf(effectiveGuiScale / REFERENCE_GUI_SCALE, containFit) * UI_SCALE * GUI_DENSITY_TRIM
+        val accessibility = pages[page] == OnboardingStep.Accessibility
+        val compact = pages[page] == OnboardingStep.Terms || accessibility
+        val panelWidth by animateFloatAsState(
+            if (compact) TERMS_PANEL_WIDTH else PANEL_WIDTH,
+            animationSpec = panelSpec(),
+        )
+        val panelHeight by animateFloatAsState(
+            when {
+                accessibility -> accessibilityPanelHeight()
+                compact -> TERMS_PANEL_HEIGHT
+                else -> PANEL_HEIGHT
+            },
+            animationSpec = panelSpec(),
+        )
+        CompositionLocalProvider(
+            LocalDensity provides scaledDensity(scale),
+            LocalPanelWidth provides panelWidth,
+            LocalPanelHeight provides panelHeight,
+        ) {
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .requiredSize(DESIGN_WIDTH.dp, DESIGN_HEIGHT.dp),
+            ) {
+                Box(
+                    Modifier
+                        .offset(((DESIGN_WIDTH - panelWidth) / 2f).dp, ((DESIGN_HEIGHT - panelHeight) / 2f).dp)
+                        .size(panelWidth.dp, panelHeight.dp)
+                        .themedSurface(SurfaceKind.Panel),
+                ) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LookAndFeelPage(
+    lightTheme: Boolean,
+    onLightTheme: (Boolean) -> Unit,
+    uiStyle: Int,
+    onUiStyle: (Int) -> Unit,
+    guiScale: Int,
+    maxGuiScale: Int,
+    onGuiScale: (Int) -> Unit,
+) {
+    Header("Let’s configure the", "Look & Feel")
+    val colorsHeight = LABEL_HEIGHT + 32f
+    val styleHeight = LABEL_HEIGHT + 155f
+    val scaleHeight = if (Mods.guiSlider) 0f else LABEL_HEIGHT + 32f + SECTION_GAP
+    val total = colorsHeight + SECTION_GAP + styleHeight + scaleHeight
+    var y = CONTENT_TOP + ((CONTENT_BOTTOM - CONTENT_TOP) - total) / 2f
+    SectionHeader("UI Colors", Modifier.offset(232.dp, y.dp).width(198.dp), eyebrow = false)
+    Row(Modifier.offset(232.dp, (y + LABEL_HEIGHT).dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        ChoiceButton("Dark", MAIN_MENU_ASSETS + "moon-star.svg", !lightTheme, 198f, option = true) { onLightTheme(false) }
+        ChoiceButton("Light", ONBOARDING_ASSETS + "sun.svg", lightTheme, 198f, option = true) { onLightTheme(true) }
+    }
+    y += colorsHeight + SECTION_GAP
+    SectionHeader("UI Style", Modifier.offset(232.dp, y.dp).width(198.dp), eyebrow = false)
+    Row(Modifier.offset(232.dp, (y + LABEL_HEIGHT).dp), horizontalArrangement = Arrangement.spacedBy(STYLE_CARD_GAP.dp)) {
+        UiStyleOptions.forEach { option ->
+            StyleCard(option, OnboardingFeatures.uiStyleTheme(option.style, lightTheme), uiStyle == option.style) { onUiStyle(option.style) }
+        }
+    }
+    y += styleHeight + SECTION_GAP
+    if (!Mods.guiSlider) GuiScaleSection(y, guiScale, maxGuiScale, onGuiScale)
+}
+
+@Composable
+private fun GuiScaleSection(y: Float, guiScale: Int, maxScale: Int, onGuiScale: (Int) -> Unit) {
+    SectionHeader("GUI Scale", Modifier.offset(232.dp, y.dp).width(198.dp), eyebrow = false)
+    val steps = maxScale.coerceAtLeast(1)
+    fun valueToProgress(v: Int): Float = if (v <= 0) 1f else ((v - 1).toFloat() / steps).coerceIn(0f, 1f)
+    fun indexToValue(index: Int): Int = if (index >= steps) 0 else index + 1
+    Row(Modifier.offset(232.dp, (y + LABEL_HEIGHT).dp), verticalAlignment = Alignment.CenterVertically) {
+        var pending by remember { mutableIntStateOf(guiScale) }
+        val shown = if (guiScale <= 0) "Auto" else guiScale.toString()
+        OnboardingSlider(
+            progress = valueToProgress(guiScale),
+            width = 332f,
+            label = "GUI Scale",
+            valueText = { p -> indexToValue((p * steps).roundToInt()).let { if (it <= 0) "Auto" else it.toString() } },
+            keyStep = 1f / steps,
+            onRelease = { OnboardingFeatures.applyGuiScale(pending, persist = false) },
+        ) { p ->
+            pending = indexToValue((p * steps).roundToInt())
+            onGuiScale(pending)
+        }
+        Spacer(Modifier.width(18.dp))
+        ValueBadge(shown, 64.dp, 26.dp, Alignment.CenterStart)
+    }
+}
+
+@Composable
+private fun ValueBadge(value: String, width: Dp, height: Dp, alignment: Alignment = Alignment.Center, dimmed: Boolean = false) {
+    val disabledAlpha = OneConfigTheme.current.disabledAlpha
+    Box(
+        Modifier.width(width).height(height).graphicsLayer { alpha = if (dimmed) disabledAlpha else 1f },
+        contentAlignment = alignment,
+    ) { Badge(value) }
+}
+
+@Composable
+private fun ModCardRow(count: Int, content: @Composable RowScope.() -> Unit) {
+    val rowWidth = count * CARD_WIDTH + (count - 1) * CARD_GAP
+    Row(
+        Modifier.offset(((LocalPanelWidth.current - rowWidth) / 2f).dp, CARD_TOP.dp),
+        horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun ModCardFrame(
+    title: String,
+    icon: String,
+    description: String,
+    preview: @Composable () -> Unit,
+    controls: @Composable ColumnScope.() -> Unit,
+) {
+    Box(
+        Modifier
+            .size(CARD_WIDTH.dp, CARD_HEIGHT.dp)
+            .themedSurface(SurfaceKind.Card),
+    ) {
+        CompositionLocalProvider(LocalCardTitle provides title) { Column(Modifier.fillMaxSize().padding(CARD_PADDING.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(name = icon, contentDescription = null, tint = SocialTextPrimary, modifier = Modifier.size(22.dp))
+                Text(title, style = OneConfigTheme.current.typography.body.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium), textAlign = TextAlign.Center)
+            }
+            Spacer(Modifier.height(CARD_TITLE_GAP.dp))
+            preview()
+            Spacer(Modifier.height(CARD_DESC_GAP.dp))
+            Text(
+                description,
+                modifier = Modifier.width(CARD_CONTENT_WIDTH.dp),
+                color = SocialTextSecondary,
+                style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Light),
+                textAlign = TextAlign.Start,
+            )
+            Spacer(Modifier.weight(1f))
+            Column(
+                Modifier.width(CARD_CONTENT_WIDTH.dp),
+                verticalArrangement = Arrangement.spacedBy(CARD_ROW_GAP.dp),
+                content = controls,
+            )
+        } }
+    }
+}
+
+@Composable
+private fun cardSpeech(label: String): String = LocalCardTitle.current.let { if (it.isEmpty()) label else "$it, $label" }
+
+@Composable
+private fun CardLabel(label: String, dimmed: Boolean = false) {
+    val disabledAlpha = OneConfigTheme.current.disabledAlpha
+    Text(
+        label,
+        modifier = Modifier.width(CARD_LABEL_WIDTH.dp).graphicsLayer { alpha = if (dimmed) disabledAlpha else 1f },
+        color = SocialTextSecondary,
+        style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Light),
+        textAlign = TextAlign.Start,
+    )
+}
+
+@Composable
+private fun CardSlider(label: String, progress: Float, valueText: (Float) -> String, interactive: Boolean = true, onProgress: (Float) -> Unit) {
+    Row(Modifier.height(CARD_ROW_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
+        CardLabel(label, dimmed = !interactive)
+        Spacer(Modifier.width(CARD_ROW_GUTTER.dp))
+        OnboardingSlider(progress, CARD_SLIDER_WIDTH, enabled = interactive, label = cardSpeech(label), valueText = valueText, onProgress = onProgress)
+        Spacer(Modifier.width(CARD_ROW_GUTTER.dp))
+        ValueBadge(valueText(progress), CARD_VALUE_WIDTH.dp, CARD_ROW_HEIGHT.dp, dimmed = !interactive)
+    }
+}
+
+@Composable
+private fun CardToggle(label: String, enabled: Boolean, interactive: Boolean = true, onEnabled: (Boolean) -> Unit) {
+    Row(Modifier.height(CARD_ROW_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
+        CardLabel(label, dimmed = !interactive)
+        Spacer(Modifier.width(CARD_ROW_GUTTER.dp))
+        val spoken = cardSpeech(label)
+        Chip(
+            "On",
+            enabled,
+            { if (!enabled) onEnabled(true) },
+            Modifier.size(CARD_CHIP_WIDTH.dp, CARD_ROW_HEIGHT.dp),
+            enabled = interactive,
+            size = ControlSize.Compact,
+            role = A11yRole.Option,
+            contentDescription = "$spoken: On",
+        )
+        Spacer(Modifier.width(CARD_CHIP_GAP.dp))
+        Chip(
+            "Off",
+            !enabled,
+            { if (enabled) onEnabled(false) },
+            Modifier.size(CARD_CHIP_WIDTH.dp, CARD_ROW_HEIGHT.dp),
+            enabled = interactive,
+            size = ControlSize.Compact,
+            role = A11yRole.Option,
+            contentDescription = "$spoken: Off",
+        )
+    }
+}
+
+@Composable
+private fun CardDropdown(label: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(Modifier.height(CARD_ROW_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
+        CardLabel(label)
+        Spacer(Modifier.width(CARD_ROW_GUTTER.dp))
+        Select(
+            selected = selected,
+            options = options.indices.toList(),
+            onSelect = onSelect,
+            modifier = Modifier.width(CARD_DROPDOWN_WIDTH.dp),
+            label = { options.getOrElse(it) { options.first() } },
+            size = ControlSize.Compact,
+            contentDescription = cardSpeech(label),
+            placement = Placement.AboveStart,
+        )
+    }
+}
+
+@Composable
+private fun SprintPage(toggleSprint: Boolean, onToggleSprint: (Boolean) -> Unit) {
+    Header("Continuing with", "Toggle Sprint")
+    Column(
+        Modifier.fillMaxSize().padding(top = CONTENT_TOP.dp, bottom = (PANEL_HEIGHT - CONTENT_BOTTOM).dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            SPRINT_TEXT,
+            modifier = Modifier.width(460.dp),
+            color = SocialTextSecondary,
+            style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Light),
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            ChoiceButton("Enabled", ONBOARDING_ASSETS + "zap.svg", toggleSprint, 198f, option = true) { onToggleSprint(true) }
+            ChoiceButton("Disabled", ONBOARDING_ASSETS + "flash-off.svg", !toggleSprint, 198f, option = true) { onToggleSprint(false) }
+        }
+    }
+}
+
+@Composable
+private fun WatermarkPage(watermark: Boolean, onWatermark: (Boolean) -> Unit) {
+    Header("Continuing with", "Watermark")
+    Column(
+        Modifier.fillMaxSize().padding(top = CONTENT_TOP.dp, bottom = (PANEL_HEIGHT - CONTENT_BOTTOM).dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            WATERMARK_TEXT,
+            modifier = Modifier.width(460.dp),
+            color = SocialTextSecondary,
+            style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Light),
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        val hudBackground = OneConfigTheme.current.onMediaShadow.copy(alpha = HUD_BACKGROUND_ALPHA)
+        val disabledAlpha = OneConfigTheme.current.disabledAlpha
+        Row(
+            Modifier
+                .size(WATERMARK_PREVIEW_WIDTH.dp, WATERMARK_PREVIEW_HEIGHT.dp)
+                .clip(OneConfigTheme.shape(HUD_RADIUS.dp))
+                .background(hudBackground)
+                .graphicsLayer { alpha = if (watermark) 1f else disabledAlpha },
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(name = MAIN_MENU_ASSETS + "logo.svg", contentDescription = null, tint = OneConfigTheme.accent, modifier = Modifier.size(WATERMARK_LOGO_SIZE.dp))
+            Icon(
+                name = BRAND_ASSETS + "oxevybundle.svg",
+                contentDescription = null,
+                tint = OneConfigTheme.accent,
+                modifier = Modifier.size(WATERMARK_WORDMARK_WIDTH.dp, WATERMARK_WORDMARK_HEIGHT.dp),
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            ChoiceButton("Show", MAIN_MENU_ASSETS + "logo.svg", watermark, 198f, option = true) { onWatermark(true) }
+            ChoiceButton("Hide", MAIN_MENU_ASSETS + "x-close.svg", !watermark, 198f, option = true) { onWatermark(false) }
+        }
+    }
+}
+
+private enum class ScreenPart(val title: String, val description: String) {
+    SETTINGS("Settings", "Options, controls and resource packs"),
+    WORLDS("Create and edit world", "Making a new world or changing one"),
+    CONNECTING("Connecting", "Joining and leaving servers and worlds"),
+    REALMS("Realms", "Browsing and joining your Realms"),
+    PAUSE("Pause screen", "The menu you get when you press Escape"),
+    LOADING("Loading screen", "What shows while the game starts"),
+    ;
+
+    fun read(): Boolean = when (this) {
+        SETTINGS -> OxevyBundleScreensConfig.customSettings
+        WORLDS -> OxevyBundleScreensConfig.customWorlds
+        CONNECTING -> OxevyBundleScreensConfig.customConnecting
+        REALMS -> OxevyBundleScreensConfig.customRealms
+        PAUSE -> OxevyBundlePauseConfig.pauseScreenStyle != PauseScreenStyle.VANILLA
+        LOADING -> OxevyBundleConfig.brandedStartup
+    }
+
+    fun write(ours: Boolean) {
+        when (this) {
+            SETTINGS -> OxevyBundleScreensConfig.customSettings = ours
+            WORLDS -> OxevyBundleScreensConfig.customWorlds = ours
+            CONNECTING -> OxevyBundleScreensConfig.customConnecting = ours
+            REALMS -> OxevyBundleScreensConfig.customRealms = ours
+            PAUSE -> {
+                val style = OxevyBundlePauseConfig.pauseScreenStyle
+                OxevyBundlePauseConfig.pauseScreenStyle = when {
+                    !ours -> PauseScreenStyle.VANILLA
+                    style == PauseScreenStyle.VANILLA -> PauseScreenStyle.STEP_BACK_FLAT
+                    else -> style
+                }
+            }
+            LOADING -> OxevyBundleConfig.brandedStartup = ours
+        }
+    }
+
+    companion object {
+        //? if > 1.8.9 {
+        val shown: List<ScreenPart> = entries
+        //?} else {
+        /*val shown: List<ScreenPart> = entries - REALMS
+        *///?}
+    }
+}
+
+@Composable
+private fun ScreensPage(choices: Map<ScreenPart, Boolean>, onChoices: (Map<ScreenPart, Boolean>) -> Unit) {
+    Header("Continuing with", "Screens")
+    Column(Modifier.offset(CARD_MARGIN.dp, SCREENS_TOP.dp).width(SCREENS_WIDTH.dp)) {
+        Row(Modifier.height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            TextButton(
+                "Use all",
+                { onChoices(ScreenPart.shown.associateWith { true }) },
+                Modifier.width(SCREENS_ACTION_WIDTH.dp),
+                size = ControlSize.Compact,
+                enabled = choices.values.any { !it },
+                contentDescription = "Use all of Oxevy bundle's screens",
+            )
+            Spacer(Modifier.width(8.dp))
+            TextButton(
+                "Use none",
+                { onChoices(ScreenPart.shown.associateWith { false }) },
+                Modifier.width(SCREENS_ACTION_WIDTH.dp),
+                size = ControlSize.Compact,
+                enabled = choices.values.any { it },
+                contentDescription = "Use none of Oxevy bundle's screens",
+            )
+        }
+        Spacer(Modifier.height(SCREENS_HEADER_GAP.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(SCREEN_ROW_GAP.dp)) {
+            ScreenPart.shown.forEach { part ->
+                ScreenRow(part, choices[part] ?: true) { onChoices(choices + (part to it)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreenRow(part: ScreenPart, ours: Boolean, onOurs: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .width(SCREENS_WIDTH.dp)
+            .height(SCREEN_ROW_HEIGHT.dp)
+            .themedSurface(SurfaceKind.Card)
+            .padding(horizontal = SCREEN_ROW_PADDING.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            part.title,
+            modifier = Modifier.width(SCREEN_TITLE_WIDTH.dp),
+            style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium),
+            maxLines = 1,
+            softWrap = false,
+        )
+        Text(
+            part.description,
+            modifier = Modifier.weight(1f),
+            color = SocialTextSecondary,
+            style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Light),
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(12.dp))
+        Chip(
+            "Oxevy bundle",
+            ours,
+            { if (!ours) onOurs(true) },
+            Modifier.size(SCREEN_CHIP_WIDTH.dp, SCREEN_CHIP_HEIGHT.dp),
+            size = ControlSize.Compact,
+            role = A11yRole.Option,
+            contentDescription = "${part.title}: Oxevy bundle",
+        )
+        Spacer(Modifier.width(CARD_CHIP_GAP.dp))
+        Chip(
+            "Vanilla",
+            !ours,
+            { if (ours) onOurs(false) },
+            Modifier.size(SCREEN_CHIP_WIDTH.dp, SCREEN_CHIP_HEIGHT.dp),
+            size = ControlSize.Compact,
+            role = A11yRole.Option,
+            contentDescription = "${part.title}: Vanilla",
+        )
+    }
+}
+
+@Composable
+private fun BetterGrassCard(mode: Int, onMode: (Int) -> Unit) {
+    ModCardFrame(
+        modCardTitle(ModCard.GRASS),
+        MAIN_MENU_ASSETS + "minecraft-block.svg",
+        "Carry grass down the sides of blocks so slopes and terraces stop showing bare dirt.",
+        { BetterGrassPreview(mode) },
+    ) {
+        CardDropdown("Mode", listOf("Off", "Fastest", "Fast", "Fancy"), mode, onMode)
+    }
+}
+
+@Composable
+private fun FireOverlayCard(
+    height: Double,
+    onHeight: (Double) -> Unit,
+    opacity: Float,
+    onOpacity: (Float) -> Unit,
+) {
+    ModCardFrame(
+        modCardTitle(ModCard.FIRE_OVERLAY),
+        ONBOARDING_ASSETS + "zap.svg",
+        if (OnboardingFeatures.fireOverlayOpacityAvailable) {
+            "Push the flames down the screen and fade them so burning does not blind you."
+        } else {
+            "Push the flames down the screen so burning does not block your view."
+        },
+        { FireOverlayPreview(height, opacity) },
+    ) {
+        val span = OnboardingFeatures.FIRE_OVERLAY_MAX - OnboardingFeatures.FIRE_OVERLAY_MIN
+        CardSlider(
+            "Height",
+            ((height - OnboardingFeatures.FIRE_OVERLAY_MIN) / span).toFloat(),
+            { fireHeightLabel((OnboardingFeatures.FIRE_OVERLAY_MIN + it * span).toFloat()) },
+        ) { onHeight(OnboardingFeatures.FIRE_OVERLAY_MIN + it * span) }
+        if (OnboardingFeatures.fireOverlayOpacityAvailable) {
+            val opacitySpan = OnboardingFeatures.FIRE_OPACITY_MAX - OnboardingFeatures.FIRE_OPACITY_MIN
+            CardSlider(
+                "Fade",
+                (opacity - OnboardingFeatures.FIRE_OPACITY_MIN) / opacitySpan,
+                { fireOpacityLabel(OnboardingFeatures.FIRE_OPACITY_MIN + it * opacitySpan) },
+            ) { onOpacity(OnboardingFeatures.FIRE_OPACITY_MIN + it * opacitySpan) }
+        }
+    }
+}
+
+@Composable
+private fun ShieldHeightCard(height: Float, onHeight: (Float) -> Unit) {
+    ModCardFrame(
+        modCardTitle(ModCard.SHIELD_HEIGHT),
+        MAIN_MENU_ASSETS + "key-01.svg",
+        "Drop the raised shield down so it stops covering what you are looking at.",
+        { ShieldPreview(height) },
+    ) {
+        val span = OnboardingFeatures.SHIELD_HEIGHT_MAX - OnboardingFeatures.SHIELD_HEIGHT_MIN
+        CardSlider(
+            "Height",
+            (height - OnboardingFeatures.SHIELD_HEIGHT_MIN) / span,
+            { fireHeightLabel(OnboardingFeatures.SHIELD_HEIGHT_MIN + it * span) },
+        ) { onHeight(OnboardingFeatures.SHIELD_HEIGHT_MIN + it * span) }
+    }
+}
+
+@Composable
+private fun MountOpacityCard(opacity: Float, onOpacity: (Float) -> Unit) {
+    ModCardFrame(
+        modCardTitle(ModCard.MOUNT),
+        ONBOARDING_ASSETS + "compass.svg",
+        "Fade every mount you ride together so its head stays out of your way.",
+        { HorsePreview(opacity) },
+    ) {
+        val span = OnboardingFeatures.HORSE_OPACITY_MAX - OnboardingFeatures.HORSE_OPACITY_MIN
+        CardSlider(
+            "Mounts",
+            (opacity - OnboardingFeatures.HORSE_OPACITY_MIN) / span,
+            { "%.0f%%".fmt(OnboardingFeatures.HORSE_OPACITY_MIN + it * span) },
+        ) { onOpacity(OnboardingFeatures.HORSE_OPACITY_MIN + it * span) }
+    }
+}
+
+@Composable
+private fun WaveyCapesCard(enabled: Boolean, onEnabled: (Boolean) -> Unit) {
+    ModCardFrame(
+        modCardTitle(ModCard.CAPES),
+        MAIN_MENU_ASSETS + "user-01.svg",
+        "Simulate your cape so it swings and settles as you move instead of staying a flat board.",
+        { CapePreview(enabled) },
+    ) {
+        CardToggle("Waving", enabled, onEnabled = onEnabled)
+    }
+}
+
+@Composable
+private fun SkinLayersCard(enabled: Boolean, onEnabled: (Boolean) -> Unit) {
+    ModCardFrame(
+        modCardTitle(ModCard.SKIN_LAYERS),
+        MAIN_MENU_ASSETS + "image-01.svg",
+        "Lift every outer layer of your skin off the model at once so hats and jackets have depth.",
+        { SkinLayersPreview(enabled) },
+    ) {
+        CardToggle("Depth", enabled, onEnabled = onEnabled)
+    }
+}
+
+@Composable
+private fun DynamicLightsCard(mode: Int, onMode: (Int) -> Unit) {
+    ModCardFrame(
+        modCardTitle(ModCard.DYNAMIC_LIGHTS),
+        MAIN_MENU_ASSETS + "moon-star.svg",
+        "Light up the area around held torches and glowing entities. Costs frame rate in busy scenes.",
+        { DynamicLightsPreview(mode) },
+    ) {
+        CardDropdown("Mode", listOf("Off", "Fastest", "Fast", "Fancy"), mode, onMode)
+    }
+}
+
+@Composable
+private fun FullbrightCard(
+    gamma: Float,
+    onGamma: (Float) -> Unit,
+    toggled: Float,
+    onToggled: (Float) -> Unit,
+    smooth: Boolean,
+    onSmooth: (Boolean) -> Unit,
+) {
+    ModCardFrame(
+        modCardTitle(ModCard.GAMMA),
+        "assets/oxevybundle/ico/stars.svg",
+        "Raise the brightness past vanilla's limit so caves and night stop hiding what is in front of you.",
+        { GammaPreview(gamma) },
+    ) {
+        val span = OnboardingFeatures.GAMMA_MAX - OnboardingFeatures.GAMMA_MIN
+        CardSlider("Brightness", (gamma - OnboardingFeatures.GAMMA_MIN) / span, { "%.0f%%".fmt(OnboardingFeatures.GAMMA_MIN + it * span) }) {
+            onGamma(OnboardingFeatures.GAMMA_MIN + it * span)
+        }
+        CardSlider("Toggles to", (toggled - OnboardingFeatures.GAMMA_MIN) / span, { "%.0f%%".fmt(OnboardingFeatures.GAMMA_MIN + it * span) }) {
+            onToggled(OnboardingFeatures.GAMMA_MIN + it * span)
+        }
+        CardToggle("Smooth", smooth, onEnabled = onSmooth)
+        Row(Modifier.height(CARD_ROW_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
+            CardLabel("Toggle key")
+            Spacer(Modifier.width(CARD_ROW_GUTTER.dp))
+            ToggleKeyButton()
+        }
+    }
+}
+
+@Composable
+private fun BlockHighlightPage(
+    json: String,
+    base: Int,
+    presets: Map<String, String>,
+    onEdit: (String) -> Unit,
+    onBase: (Int) -> Unit,
+) {
+    Header("Continuing with", "Block Highlight")
+    val draft = remember(json) { BlockHighlightDraft(json) }
+    val names = BlockHighlightPresets.NAMES
+    val edited = presets[names[base]]?.let { !draft.matches(it) } ?: true
+    fun change(edit: BlockHighlightDraft.() -> Unit) = onEdit(BlockHighlightDraft(json).apply(edit).toJson())
+    fun pick(index: Int) {
+        onBase(index)
+        presets[names[index]]?.let(onEdit)
+    }
+    Row(
+        Modifier.offset(CARD_MARGIN.dp, EDITOR_TOP.dp),
+        horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp),
+    ) {
+        BlockHighlightPreview(json, names[base], EDITOR_PREVIEW_WIDTH, EDITOR_HEIGHT)
+        Column(Modifier.width(CARD_CONTENT_WIDTH.dp), verticalArrangement = Arrangement.spacedBy(CARD_ROW_GAP.dp)) {
+            CardStepper(
+                "Preset",
+                if (edited) "Custom" else BlockHighlightPresets.LABELS[base],
+                onPrevious = { pick((base - 1).mod(names.size)) },
+                onNext = { pick((base + 1).mod(names.size)) },
+            )
+            SwatchRow(
+                "Colour", draft.outlineColor, draft.outlineRainbow,
+                { change { outlineColor = it } }, { change { outlineRainbow = it } },
+            )
+            CardSlider("Opacity", draft.outlineOpacity, { "%.0f%%".fmt(it * 100f) }) {
+                change { outlineOpacity = it }
+            }
+            val widthSpan = CBH_WIDTH_MAX - CBH_WIDTH_MIN
+            CardSlider("Thickness", (draft.outlineWidth - CBH_WIDTH_MIN) / widthSpan, { "%.1f".fmt(((CBH_WIDTH_MIN + it * widthSpan) * 2f).roundToInt() / 2f) }) {
+                change { outlineWidth = ((CBH_WIDTH_MIN + it * widthSpan) * 2f).roundToInt() / 2f }
+            }
+            CardToggle("Through walls", draft.seeThrough) { change { seeThrough = it } }
+            CardToggle("Animations", draft.animations) { change { animations = it } }
+            CardToggle("Fill", draft.fill) { change { fill = it } }
+            if (draft.fill) {
+                SwatchRow(
+                    "Fill colour", draft.fillColor, draft.fillRainbow,
+                    { change { fillColor = it } }, { change { fillRainbow = it } },
+                )
+                CardSlider("Fill opacity", draft.fillOpacity, { "%.0f%%".fmt(it * 100f) }) {
+                    change { fillOpacity = it }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardStepper(label: String, text: String, onPrevious: () -> Unit, onNext: () -> Unit) {
+    var spoken by remember { mutableStateOf(text) }
+    LaunchedEffect(text) {
+        if (text != spoken) A11y.say("$label: $text", true)
+        spoken = text
+    }
+    Row(Modifier.height(CARD_ROW_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
+        CardLabel(label)
+        Spacer(Modifier.width(CARD_ROW_GUTTER.dp))
+        Row(
+            Modifier
+                .size(CARD_DROPDOWN_WIDTH.dp, CARD_ROW_HEIGHT.dp)
+                .themedSurface(SurfaceKind.Field),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(MAIN_MENU_ASSETS + "chevron-left.svg", "$label: $text, previous", onPrevious, style = IconButtonStyle.Ghost, size = ControlSize.Compact, tooltip = null)
+            Text(text, modifier = Modifier.weight(1f), style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), textAlign = TextAlign.Center)
+            IconButton(MAIN_MENU_ASSETS + "chevron-right.svg", "$label: $text, next", onNext, style = IconButtonStyle.Ghost, size = ControlSize.Compact, tooltip = null)
+        }
+    }
+}
+
+@Composable
+private fun SwatchRow(
+    label: String,
+    color: Int,
+    rainbow: Boolean,
+    onColor: (Int) -> Unit,
+    onRainbow: (Boolean) -> Unit,
+) {
+    Row(Modifier.height(CARD_ROW_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
+        CardLabel(label)
+        Spacer(Modifier.width(CARD_ROW_GUTTER.dp))
+        SWATCH_PALETTE.forEach { rgb ->
+            Swatch(SolidColor(Color(0xFF000000.toInt() or rgb)), "$label: ${colourName(rgb)}", selected = !rainbow && rgb == color) { onColor(rgb) }
+            Spacer(Modifier.width(SWATCH_GAP.dp))
+        }
+        Swatch(RainbowSwatch, "$label: rainbow", selected = rainbow) { onRainbow(!rainbow) }
+    }
+}
+
+@Composable
+private fun Swatch(fill: Brush, label: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = OneConfigTheme.shape(4.dp)
+    Box(
+        Modifier
+            .size(SWATCH_SIZE.dp)
+            .clip(shape)
+            .background(fill)
+            .border(if (selected) 2.dp else SocialPanelBorderWidth, if (selected) SolidColor(OneConfigTheme.accent) else SocialPanelBorderBrush, shape)
+            .oneConfigClickable(label, onClick, A11yRole.Option, selected = selected, shape = shape, indication = false),
+    )
+}
+
+private fun colourName(rgb: Int): String = when (rgb and 0xFFFFFF) {
+    0x000000 -> "black"
+    0xFFFFFF -> "white"
+    0xE5484D -> "red"
+    0xF5A524 -> "orange"
+    0xF5E142 -> "yellow"
+    0x46C35A -> "green"
+    0x5BCEFA -> "light blue"
+    0x9B6BF2 -> "purple"
+    else -> "#%06X".fmt(rgb and 0xFFFFFF)
+}
+
+@Composable
+private fun ToggleKeyButton() {
+    var capturing by remember { mutableStateOf(false) }
+    var label by remember { mutableStateOf(OnboardingFeatures.gammaToggleKeyLabel() ?: "Unbound") }
+    DisposableEffect(Unit) {
+        onDispose { OnboardingKeyCapture.pending = null }
+    }
+    Chip(
+        if (capturing) "Press a key" else label,
+        capturing,
+        {
+            if (!capturing) {
+                capturing = true
+                A11y.say("Press a key to bind, or Escape to cancel", true)
+                OnboardingKeyCapture.pending = { key ->
+                    capturing = false
+                    OnboardingKeyCapture.pending = null
+                    if (key != null && OnboardingFeatures.bindGammaToggleKey(key)) {
+                        label = OnboardingFeatures.gammaToggleKeyLabel() ?: "Unbound"
+                    }
+                    A11y.say("Toggle key: $label", true)
+                }
+            }
+        },
+        Modifier.size(CARD_CHIP_WIDTH.dp, CARD_ROW_HEIGHT.dp),
+        size = ControlSize.Compact,
+        contentDescription = cardSpeech("Toggle key") + ": " + if (capturing) "press a key, or Escape to cancel" else label,
+    )
+}
+
+private fun String.fmt(vararg args: Any?): String = String.format(Locale.ROOT, this, *args)
+
+private fun Float.clampGamma(): Float =
+    coerceIn(OnboardingFeatures.GAMMA_MIN, OnboardingFeatures.GAMMA_MAX)
+
+private fun fireHeightLabel(height: Float): String =
+    if (height >= -0.001f) "Vanilla" else "%.2f".fmt(height)
+
+private fun fireOpacityLabel(opacity: Float): String =
+    if (opacity.roundToInt() == OnboardingFeatures.FIRE_OPACITY_VANILLA.toInt()) "Vanilla" else "%.0f%%".fmt(opacity)
+
+@Composable
+internal fun OnboardingSlider(
+    progress: Float,
+    width: Float,
+    enabled: Boolean = true,
+    label: String? = null,
+    valueText: ((Float) -> String)? = null,
+    keyStep: Float = SLIDER_KEY_STEP,
+    onRelease: () -> Unit = {},
+    onProgress: (Float) -> Unit,
+) {
+    Slider(
+        value = progress,
+        onValueChange = onProgress,
+        modifier = Modifier.width(width.dp),
+        enabled = enabled,
+        onValueChangeFinished = { onRelease().also { playUiSound(UiSound.Click) } },
+        size = ControlSize.Compact,
+        keyStep = keyStep,
+        contentDescription = label,
+        valueDescription = valueText,
+        sound = null,
+    )
+}
+
+@Composable
+private fun OptimizingPage(showPickManually: Boolean, onPickManually: () -> Unit) {
+    Header("One choice left:", "Motion Blur")
+    Column(
+        Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        val angle by Motion.animateInfiniteFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), "spin")
+        Icon(name = MAIN_MENU_ASSETS + "loading-02.svg", contentDescription = null, tint = OneConfigTheme.accent, modifier = Modifier.size(40.dp).rotate(angle))
+        Spacer(Modifier.height(18.dp))
+        Text("Checking your frame rate… (about 6 seconds)", modifier = Modifier.width(PANEL_WIDTH.dp), style = OneConfigTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Measuring your frame rate to pick the best motion blur settings.",
+            modifier = Modifier.width(460.dp),
+            color = SocialTextSecondary,
+            style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Light),
+            textAlign = TextAlign.Center,
+        )
+        if (showPickManually) {
+            Spacer(Modifier.height(18.dp))
+            ChoiceButton(
+                "Pick manually",
+                ONBOARDING_ASSETS + "chevron-selector.svg",
+                false,
+                150f,
+                onClick = onPickManually,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MotionBlurPage(
+    blurMode: Int,
+    onBlurMode: (Int) -> Unit,
+    motionBlur: Int,
+    onMotionBlur: (Int) -> Unit,
+    showRecommendation: Boolean,
+) {
+    Header("One choice left:", "Motion Blur")
+
+    val recommended = if (showRecommendation && AdaptiveBlurDefaults.sampled) {
+        AdaptiveBlurDefaults.recommendedMode
+    } else {
+        OnboardingFeatures.MOTION_BLUR_UNSET
+    }
+    Row(
+        Modifier.offset(BLUR_CARDS_X.dp, BLUR_CARDS_Y.dp),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        MotionBlurModeCard(
+            "Disabled",
+            MAIN_MENU_ASSETS + "x-close.svg",
+            "No motion blur at all. You get the most performance with this option.",
+            OneConfigTheme.current.success,
+            300,
+            blurMode == OnboardingFeatures.MOTION_BLUR_DISABLED,
+            recommended == OnboardingFeatures.MOTION_BLUR_DISABLED,
+        ) { onBlurMode(OnboardingFeatures.MOTION_BLUR_DISABLED) }
+        MotionBlurModeCard(
+            "Performance",
+            ONBOARDING_ASSETS + "zap.svg",
+            "Motion blur with no hand blur option and less samples per frame for the motion blur.",
+            OneConfigTheme.current.warning,
+            225,
+            blurMode == OnboardingFeatures.MOTION_BLUR_PERFORMANCE,
+            recommended == OnboardingFeatures.MOTION_BLUR_PERFORMANCE,
+        ) { onBlurMode(OnboardingFeatures.MOTION_BLUR_PERFORMANCE) }
+        MotionBlurModeCard(
+            "Quality",
+            "assets/oxevybundle/ico/stars.svg",
+            "Best for 200+ FPS. Heaviest on performance.",
+            OneConfigTheme.current.error,
+            200,
+            blurMode == OnboardingFeatures.MOTION_BLUR_QUALITY,
+            recommended == OnboardingFeatures.MOTION_BLUR_QUALITY,
+        ) { onBlurMode(OnboardingFeatures.MOTION_BLUR_QUALITY) }
+    }
+
+    val blurOff = blurMode != OnboardingFeatures.MOTION_BLUR_PERFORMANCE &&
+        blurMode != OnboardingFeatures.MOTION_BLUR_QUALITY
+    val disabledAlpha = OneConfigTheme.current.disabledAlpha
+    SectionHeader("Blur Strength", Modifier.offset(232.dp, BLUR_STRENGTH_LABEL_Y.dp).width(198.dp), eyebrow = false)
+    BlurStrengthSlider(motionBlur, blurOff, onMotionBlur)
+    MotionBlurPreview(
+        if (blurOff) 0 else motionBlur,
+        Modifier.offset(233.5.dp, BLUR_PREVIEW_Y.dp).size(413.dp, BLUR_PREVIEW_HEIGHT.dp)
+            .graphicsLayer { alpha = if (blurOff) disabledAlpha else 1f },
+    )
+}
+
+@Composable
+private fun BlurStrengthSlider(motionBlur: Int, disabled: Boolean, onMotionBlur: (Int) -> Unit) {
+    val steps = MOTION_BLUR_MAX - MOTION_BLUR_MIN
+    Row(
+        Modifier.offset(232.dp, BLUR_SLIDER_Y.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OnboardingSlider(
+            progress = ((motionBlur - MOTION_BLUR_MIN).toFloat() / steps).coerceIn(0f, 1f),
+            width = 332f,
+            enabled = !disabled,
+            label = "Blur Strength",
+            valueText = { fraction -> (MOTION_BLUR_MIN + (fraction * steps).roundToInt()).toString() },
+            keyStep = 1f / steps,
+        ) { fraction -> onMotionBlur(MOTION_BLUR_MIN + (fraction * steps).roundToInt()) }
+        Spacer(Modifier.width(18.dp))
+        ValueBadge(if (disabled) "Off" else motionBlur.toString(), 64.dp, 26.dp, Alignment.CenterStart, dimmed = disabled)
+    }
+}
+
+@Composable
+private fun MotionBlurModeCard(
+    title: String,
+    icon: String,
+    description: String,
+    impactColor: Color,
+    exampleFps: Int,
+    selected: Boolean,
+    recommended: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(MODE_CARD_WIDTH.dp, MODE_CARD_HEIGHT.dp)
+            .themedSurface(SurfaceKind.Card)
+            .selectableCard(selected, onClick, "$title${if (recommended) ", recommended" else ""}. $description"),
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MODE_CARD_FOOTER.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(name = icon, contentDescription = null, tint = if (selected) OneConfigTheme.accent else SocialTextPrimary, modifier = Modifier.size(18.dp))
+                Text(title, style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium), textAlign = TextAlign.Center)
+            }
+            Spacer(Modifier.height(9.dp))
+            Text(
+                description,
+                modifier = Modifier.width((MODE_CARD_WIDTH - 32f).dp).heightIn(min = MODE_CARD_DESC_HEIGHT.dp),
+                color = SocialTextSecondary,
+                style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Light),
+                textAlign = TextAlign.Start,
+            )
+            Spacer(Modifier.weight(1f))
+            FpsHud(exampleFps, impactColor, Modifier.align(Alignment.CenterHorizontally))
+            Spacer(Modifier.weight(1f))
+        }
+        if (recommended) {
+            Text(
+                "Recommended",
+                modifier = Modifier.align(Alignment.BottomCenter).padding(14.dp),
+                color = OneConfigTheme.accent.takeIf { it.contrastAgainst(OneConfigTheme.current.popupBackground) >= MIN_TEXT_CONTRAST } ?: SocialTextPrimary,
+                style = OneConfigTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium),
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FpsHud(fps: Int, color: Color, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .clip(OneConfigTheme.shape(HUD_RADIUS.dp))
+            .background(OneConfigTheme.current.onMediaShadow.copy(alpha = HUD_BACKGROUND_ALPHA))
+            .padding(HUD_PADDING.dp),
+    ) {
+        val style = TextStyle(fontSize = HUD_TEXT_SIZE.sp, fontFamily = MinecraftFontFamily)
+        BasicText("FPS: ", style = style.copy(color = OneConfigTheme.current.onMedia))
+        BasicText(fps.toString(), style = style.copy(color = color))
+    }
+}
+
+private val MinecraftFontFamily = FontFamily(Font("assets/oneconfig/fonts/minecraft/Minecraft-Regular.otf"))
+
+@Composable
+private fun DonePage() {
+    Icon(name = ONBOARDING_ASSETS + "check-verified.svg", contentDescription = null, tint = SocialTextPrimary, modifier = Modifier.offset(374.75.dp, 157.dp).size(130.5.dp))
+    Text("All Done!", modifier = Modifier.offset(0.dp, 311.dp).width(PANEL_WIDTH.dp), style = OneConfigTheme.current.typography.body.copy(fontSize = 32.sp), textAlign = TextAlign.Center)
+    Text(
+        DONE_TEXT,
+        modifier = Modifier.offset(225.dp, 382.dp).width(430.dp),
+        style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Light),
+        textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
+private fun GuidePage(guide: ModGuide) {
+    Header("Where to change this later", guide.feature)
+    Text(guide.route, modifier = Modifier.offset(GUIDE_MARGIN.dp, GUIDE_TEXT_Y.dp).width(GUIDE_WIDTH.dp), style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Light))
+    Text(guide.options, modifier = Modifier.offset(GUIDE_MARGIN.dp, (GUIDE_TEXT_Y + 24f).dp).width(GUIDE_WIDTH.dp), color = SocialTextSecondary, style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Light))
+    GuideShot(guide.path)
+}
+
+@Composable
+private fun GuideShot(path: String) {
+    val shot = remember(path) { loadOnboardingImage(path) } ?: return
+    val fit = minOf(GUIDE_WIDTH / shot.width, GUIDE_HEIGHT / shot.height)
+    val shape = OneConfigTheme.shape(6.dp)
+    Box(
+        Modifier.offset(0.dp, GUIDE_SHOT_Y.dp).width(PANEL_WIDTH.dp).height(GUIDE_HEIGHT.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Box(
+            Modifier
+                .size((shot.width * fit).dp, (shot.height * fit).dp)
+                .clip(shape)
+                .border(1.dp, SocialPanelBorderBrush, shape),
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawCover(shot, size.width, size.height)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header(kicker: String, title: String) {
+    val width = LocalPanelWidth.current
+    Text(kicker, modifier = Modifier.offset(0.dp, 35.dp).width(width.dp), style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Normal), textAlign = TextAlign.Center)
+    Text(title, modifier = Modifier.offset(0.dp, 66.dp).width(width.dp), style = OneConfigTheme.current.typography.body.copy(fontSize = 32.sp), textAlign = TextAlign.Center)
+}
+
+@Composable
+private fun LockupHeader() {
+    val width = LocalPanelWidth.current
+    val ink = SocialTextPrimary.toArgb()
+    SideEffect { StartupOverlay.cardInk = ink }
+    Text("Welcome to", modifier = Modifier.offset(0.dp, 28.dp).width(width.dp), style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Normal), textAlign = TextAlign.Center)
+    Row(
+        Modifier.offset(0.dp, 56.dp).width(width.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.onGloballyPositioned { StartupOverlay.cardMark = StartupOverlay.place(it) }) { LobbyIcon("logo", size = 36.dp) }
+        Box(Modifier.onGloballyPositioned { StartupOverlay.cardWord = StartupOverlay.place(it) }) {
+            Text("OXEVY", style = OneConfigTheme.current.typography.body.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.2.sp, fontFamily = Outfit), maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+@Composable
+private fun AccessibilityPage(onLeave: () -> Unit) {
+    val leave by rememberUpdatedState(onLeave)
+    DisposableEffect(Unit) {
+        StartupAccessibility.attach { leave() }
+        onDispose { StartupAccessibility.detach() }
+    }
+    val panelWidth = LocalPanelWidth.current
+    val prompt = StartupAccessibility.promptText()
+    val settings = remember { accessibilitySettings() }
+    val rows = remember(settings) {
+        if (settings.size % 2 == 1) listOf(settings.take(1)) + settings.drop(1).chunked(2) else settings.chunked(2)
+    }
+    val rowWidth = panelWidth - ACCESSIBILITY_MARGIN * 2f
+    LockupHeader()
+    if (prompt.isNotEmpty()) {
+        Text(
+            prompt,
+            modifier = Modifier.offset(ACCESSIBILITY_MARGIN.dp, ACCESSIBILITY_TEXT_Y.dp).width(rowWidth.dp),
+            color = SocialTextSecondary,
+            style = OneConfigTheme.current.typography.body,
+            textAlign = TextAlign.Center,
+        )
+    }
+    Column(Modifier.offset(ACCESSIBILITY_MARGIN.dp, ACCESSIBILITY_ROWS_Y.dp), verticalArrangement = Arrangement.spacedBy(ACCESSIBILITY_GAP.dp)) {
+        rows.forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(ACCESSIBILITY_GAP.dp)) {
+                row.forEach { control ->
+                    ChoiceButton(
+                        StartupAccessibility.label(control),
+                        accessibilityIcon(control),
+                        StartupAccessibility.selected(control),
+                        (rowWidth - ACCESSIBILITY_GAP * (row.size - 1)) / row.size,
+                        enabled = control != StartupAccessibility.Control.Narrator || StartupAccessibility.narratorAvailable(),
+                        focused = StartupAccessibility.focused(control),
+                        chip = true,
+                    ) { StartupAccessibility.activate(control) }
+                }
+            }
+        }
+    }
+    StandardStartupLink(Modifier.offset(0.dp, (LocalPanelHeight.current - NAV_BOTTOM_INSET - ACCESSIBILITY_LINK_INSET).dp))
+}
+
+private fun accessibilitySettings(): List<StartupAccessibility.Control> =
+    StartupAccessibility.controls().filter {
+        it != StartupAccessibility.Control.Standard && it != StartupAccessibility.Control.Skip && it != StartupAccessibility.Control.Continue
+    }
+
+private fun accessibilityPanelHeight(): Float {
+    val rows = (accessibilitySettings().size + 1) / 2
+    return ACCESSIBILITY_PANEL_HEIGHT + (rows - ACCESSIBILITY_BASE_ROWS).coerceAtLeast(0) * (ACCESSIBILITY_ROW_HEIGHT + ACCESSIBILITY_GAP)
+}
+
+private fun panelSpec(): AnimationSpec<Float> = Motion.spec(spring())
+
+private fun accessibilityIcon(control: StartupAccessibility.Control): String = MAIN_MENU_ASSETS + when (control) {
+    StartupAccessibility.Control.Narrator -> "message-chat-circle.svg"
+    StartupAccessibility.Control.Sounds -> "headphones-02.svg"
+    StartupAccessibility.Control.Accessibility -> "settings-02.svg"
+    StartupAccessibility.Control.ReducedMotion -> "pause-circle.svg"
+    else -> "globe-01.svg"
+}
+
+@Composable
+private fun StandardStartupLink(modifier: Modifier) {
+    val focused = StartupAccessibility.focused(StartupAccessibility.Control.Standard)
+    Box(modifier.width(LocalPanelWidth.current.dp), contentAlignment = Alignment.Center) {
+        LinkText(
+            StartupAccessibility.label(StartupAccessibility.Control.Standard),
+            { StartupAccessibility.activate(StartupAccessibility.Control.Standard) },
+            style = OneConfigTheme.current.typography.body.copy(
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Light,
+                textDecoration = if (focused) TextDecoration.Underline else TextDecoration.None,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun ChoiceButton(
+    label: String,
+    icon: String,
+    selected: Boolean,
+    width: Float,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    enabled: Boolean = true,
+    focused: Boolean = false,
+    option: Boolean = false,
+    chip: Boolean = false,
+    blocked: String? = null,
+    onClick: () -> Unit,
+) {
+    val theme = OneConfigTheme.current
+    val chipped = option || chip
+    val frame = modifier
+        .width(width.dp)
+        .height(32.dp)
+        .then(if (focused) Modifier.border(FOCUS_BORDER_WIDTH.dp, theme.textColor, if (chipped) ChipDefaults.shape else ButtonDefaults.shape) else Modifier)
+    if (chipped) {
+        Chip(
+            label,
+            selected,
+            onClick,
+            frame,
+            icon = icon,
+            enabled = enabled,
+            role = if (option) A11yRole.Option else A11yRole.Button,
+        )
+        return
+    }
+    val style = if (primary) ControlStyle.Primary else ControlStyle.Secondary
+    val message = blocked.takeIf { !enabled }
+    TextButton(
+        label,
+        if (message != null) ({ A11y.say(message, true) }) else onClick,
+        if (message != null) frame.graphicsLayer { alpha = theme.disabledAlpha } else frame,
+        style = style,
+        enabled = enabled || message != null,
+        leading = { Icon(name = icon, contentDescription = null, tint = ButtonDefaults.contentColor(style), modifier = Modifier.size(17.dp)) },
+        contentDescription = message?.let { "$label, unavailable. $it" },
+        sound = if (message != null) null else UiSound.Click,
+    )
+}
+
+private class UiStyleOption(val style: Int, val label: String, val caption: String, val glass: Boolean)
+
+private val UiStyleOptions = listOf(
+    UiStyleOption(OnboardingFeatures.UI_STYLE_POLYFROSTED, "Frosted", "Frosted panels, the Oxevy look", glass = false),
+    UiStyleOption(OnboardingFeatures.UI_STYLE_POLYGLASS, "Glass", "See-through glass over your game", glass = true),
+    UiStyleOption(OnboardingFeatures.UI_STYLE_MINECRAFT, "Minecraft", "Blocky, like the vanilla menus", glass = false),
+)
+
+private val StylePreviewBackdrop = Brush.verticalGradient(
+    0f to Color(0xFF4F86D1),
+    0.58f to Color(0xFFA3CBEF),
+    0.59f to Color(0xFF5E9E3A),
+    1f to Color(0xFF3B6A25),
+)
+
+private val StylePreviewSheen = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.2f), Color.White.copy(alpha = 0.04f)))
+
+@Composable
+private fun StyleCard(option: UiStyleOption, theme: OneConfigUITheme, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier.size(STYLE_CARD_WIDTH.dp, 155.dp)
+            .themedSurface(SurfaceKind.Card)
+            .selectableCard(selected, onClick, "${option.label} style. ${option.caption}")
+            .padding(9.dp),
+    ) {
+        UiPreview(option, theme)
+        Spacer(Modifier.height(7.dp))
+        Text(option.label, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium, fontFamily = theme.fontFamily), maxLines = 1, softWrap = false)
+        Spacer(Modifier.height(2.dp))
+        Text(option.caption, color = SocialTextSecondary, style = OneConfigTheme.current.typography.caption, maxLines = 2)
+    }
+}
+
+@Composable
+private fun UiPreview(option: UiStyleOption, theme: OneConfigUITheme) {
+    val accent = OneConfigTheme.accent
+    val window = theme.shapes.medium
+    val small = theme.shapes.small
+    Box(Modifier.size(STYLE_PREVIEW_WIDTH.dp, STYLE_PREVIEW_HEIGHT.dp).clip(OneConfigTheme.shape(4.dp)).background(StylePreviewBackdrop)) {
+        val windowModifier = Modifier.fillMaxSize().padding(8.dp, 7.dp).clip(window)
+        Row(windowModifier.background(theme.pageBackground).border(1.dp, theme.borderColor, window)) {
+            Column(
+                Modifier.width(26.dp).fillMaxHeight().background(theme.sidebarBackground).padding(5.dp, 6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Box(Modifier.size(16.dp, 4.dp).clip(small).background(accent))
+                repeat(3) {
+                    Box(Modifier.width(if (it == 0) 11.dp else 16.dp).height(3.dp).clip(small).background(if (it == 0) theme.textColorSecondary else theme.textColor))
+                }
+            }
+            Column(Modifier.fillMaxSize().padding(5.dp, 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.size(24.dp, 4.dp).clip(small).background(theme.textColor))
+                repeat(2) { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        repeat(3) { column ->
+                            Box(Modifier.size(17.dp, 15.dp).clip(small).background(theme.modCardBackground).border(0.5.dp, theme.borderColor, small)) {
+                                val bar = if (row == 0 && column == 0) accent else theme.textColorSecondary
+                                Box(Modifier.align(Alignment.BottomStart).padding(3.dp).size(9.dp, 2.dp).clip(small).background(bar))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (option.glass) Box(windowModifier.background(StylePreviewSheen))
+    }
+}
+
+@Composable
+private fun BottomNavigation(
+    page: Int,
+    pageCount: Int,
+    onSkip: () -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    nextEnabled: Boolean = true,
+    allowSkip: Boolean = true,
+    nextLabel: String? = null,
+    secondaryLabel: String? = null,
+    onSecondary: () -> Unit = {},
+    hint: String? = null,
+    nextBlocked: String? = null,
+    skipFocused: Boolean = false,
+    nextFocused: Boolean = false,
+) {
+    val panelWidth = LocalPanelWidth.current
+    val buttonY = LocalPanelHeight.current - NAV_BOTTOM_INSET
+    val nextX = panelWidth - 26f - 100f
+    if (page == 0) {
+        if (allowSkip) {
+            ChoiceButton("Skip", MAIN_MENU_ASSETS + "x-close.svg", false, 100f, Modifier.offset(26.dp, buttonY.dp), focused = skipFocused, onClick = onSkip)
+        }
+    } else {
+        ChoiceButton("Back", "assets/oxevybundle/ico/left-arrow.svg", false, 100f, Modifier.offset(26.dp, buttonY.dp), onClick = onBack)
+        if (allowSkip) {
+            Box(
+                Modifier
+                    .offset((26f + 100f + 14f).dp, buttonY.dp)
+                    .size(SECONDARY_ACTION_WIDTH.dp, 32.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                TextButton(
+                    "Skip setup",
+                    onSkip,
+                    Modifier.offset(x = -ButtonDefaults.horizontalPadding(ControlSize.Compact)),
+                    style = ControlStyle.Ghost,
+                    size = ControlSize.Compact,
+                )
+            }
+        }
+    }
+    if (secondaryLabel != null) {
+        ChoiceButton(
+            secondaryLabel,
+            MAIN_MENU_ASSETS + "x-close.svg",
+            false,
+            100f,
+            Modifier.offset((nextX - 100f - 14f).dp, buttonY.dp),
+            onClick = onSecondary,
+        )
+    } else if (hint != null) {
+        Box(
+            Modifier
+                .offset((nextX - HINT_WIDTH - 14f).dp, buttonY.dp)
+                .size(HINT_WIDTH.dp, 32.dp),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            Text(hint, color = SocialTextSecondary, style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Light), textAlign = TextAlign.End)
+        }
+    }
+    ChoiceButton(
+        nextLabel ?: if (page == pageCount - 1) "Finish" else "Next",
+        "assets/oxevybundle/ico/right-arrow.svg",
+        false,
+        100f,
+        Modifier.offset(nextX.dp, buttonY.dp),
+        primary = true,
+        enabled = nextEnabled,
+        focused = nextFocused,
+        blocked = nextBlocked,
+        onClick = onNext,
+    )
+    val dotsWidth = pageCount * 17f - 5f
+    val dotsX = (panelWidth - dotsWidth) / 2f
+    if (secondaryLabel != null && dotsX + dotsWidth > nextX - 100f - 14f - 8f) return
+    Row(
+        Modifier.offset(dotsX.dp, (buttonY + 10f).dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(pageCount) { index ->
+            Box(
+                Modifier.size(if (index == page) 12.dp else 10.dp)
+                    .clip(OneConfigTheme.shape(8.dp))
+                    .background(if (index == page) SocialTextPrimary.copy(alpha = 0.5f) else OneConfigTheme.current.componentBackground)
+                    .border(1.dp, SocialTextPrimary.copy(alpha = if (index == page) 0.8f else 0.4f), OneConfigTheme.shape(8.dp)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MotionBlurPreview(strength: Int, modifier: Modifier = Modifier) {
+    val image = remember { loadOnboardingImage(ONBOARDING_ASSETS + "motion-test.png") }
+    val motion = UnityMotionBlur.maxSmear(strength)
+    val shape = OneConfigTheme.shape(6.dp)
+
+    Box(
+        modifier
+            .clip(shape)
+            .background(Color(0xFF273137))
+            .border(1.dp, SocialPanelBorderBrush, shape),
+    ) {
+        if (image != null) {
+            Canvas(Modifier.fillMaxSize()) {
+                val overscan = 1.12f
+                val destinationWidth = size.width * overscan
+                val destinationHeight = size.height * overscan
+                val destinationRatio = destinationWidth / destinationHeight
+                val sourceRatio = image.width.toFloat() / image.height.toFloat()
+                val sourceWidth: Int
+                val sourceHeight: Int
+                if (sourceRatio > destinationRatio) {
+                    sourceHeight = image.height
+                    sourceWidth = (sourceHeight * destinationRatio).roundToInt()
+                } else {
+                    sourceWidth = image.width
+                    sourceHeight = (sourceWidth / destinationRatio).roundToInt()
+                }
+                val src = Rect(
+                    Offset((image.width - sourceWidth) / 2f, (image.height - sourceHeight) / 2f),
+                    Size(sourceWidth.toFloat(), sourceHeight.toFloat()),
+                )
+                val dst = Rect(
+                    Offset((size.width - destinationWidth) / 2f, (size.height - destinationHeight) / 2f),
+                    Size(destinationWidth, destinationHeight),
+                )
+                UnityMotionBlur.draw(this, image, src, dst, Rect(0f, 0f, size.width, size.height), motion)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewFrame(
+    width: Float = CARD_CONTENT_WIDTH,
+    height: Float = CARD_PREVIEW_HEIGHT,
+    draw: DrawScope.() -> Unit,
+) {
+    val shape = OneConfigTheme.shape(6.dp)
+    Box(
+        Modifier
+            .size(width.dp, height.dp)
+            .clip(shape)
+            .background(PreviewBackground)
+            .border(1.dp, SocialPanelBorderBrush, shape),
+    ) {
+        Canvas(Modifier.fillMaxSize(), draw)
+    }
+}
+
+@Composable
+private fun CapePreview(enabled: Boolean) {
+    val frames = remember {
+        (0 until CAPE_WAVE_FRAMES).map { loadOnboardingImage(WAVEY_ASSETS + "wave-$it.png") }
+    }
+    val still = remember { loadOnboardingImage(WAVEY_ASSETS + "off.png") }
+    val shot = if (enabled) {
+        val position by Motion.animateInfiniteFloat(
+            0f,
+            CAPE_WAVE_FRAMES.toFloat(),
+            infiniteRepeatable(tween(CAPE_WAVE_LOOP_MS, easing = LinearEasing)),
+            "wave",
+        )
+        frames.getOrNull(position.toInt().coerceIn(0, CAPE_WAVE_FRAMES - 1))
+    } else {
+        still
+    }
+    Box {
+        PreviewFrame {
+            shot?.let { drawCover(it, size.width, size.height) }
+        }
+        FpsBadge(if (enabled) TOGGLE_ON_FPS else PREVIEW_FPS[0])
+    }
+}
+
+@Composable
+private fun SkinLayersPreview(enabled: Boolean) {
+    val on = remember { loadOnboardingImage(SKINLAYERS_ASSETS + "on.png") }
+    val off = remember { loadOnboardingImage(SKINLAYERS_ASSETS + "off.png") }
+    val shot = if (enabled) on else off
+    Box {
+        PreviewFrame {
+            shot?.let { drawCover(it, size.width, size.height) }
+        }
+        FpsBadge(if (enabled) TOGGLE_ON_FPS else PREVIEW_FPS[0])
+    }
+}
+
+@Composable
+private fun DynamicLightsPreview(mode: Int) {
+    val on = remember { loadOnboardingImage(DYNAMIC_LIGHTS_ASSETS + "on.png") }
+    val off = remember { loadOnboardingImage(DYNAMIC_LIGHTS_ASSETS + "off.png") }
+    val shot = if (mode == OnboardingFeatures.DYNAMIC_LIGHTS_OFF) off else on
+    Box {
+        PreviewFrame {
+            shot?.let { drawCover(it, size.width, size.height) }
+        }
+        FpsBadge(PREVIEW_FPS.getOrElse(mode) { PREVIEW_FPS.last() })
+    }
+}
+
+@Composable
+private fun BoxScope.FpsBadge(tier: Pair<Int, Int>) {
+    val (fps, level) = tier
+    val theme = OneConfigTheme.current
+    val color = when (level) {
+        0 -> theme.success
+        1 -> lerp(theme.success, theme.warning, FPS_MIDDLE_BLEND)
+        2 -> theme.warning
+        else -> theme.error
+    }
+    Text(
+        "$fps FPS",
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .padding(8.dp)
+            .clip(OneConfigTheme.shape(4.dp))
+            .background(theme.onMediaShadow)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        color = color,
+        style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
+        textAlign = TextAlign.Center,
+    )
+}
+
+private val PREVIEW_FPS = listOf(400 to 0, 300 to 1, 200 to 2, 100 to 3)
+
+private val TOGGLE_ON_FPS = 200 to 3
+
+@Composable
+private fun GammaPreview(gamma: Float) {
+    val (darkPath, brightPath) = gammaPreviewPaths
+    val dark = remember { loadOnboardingImage(darkPath) }
+    val bright = remember { loadOnboardingImage(brightPath) }
+    val span = OnboardingFeatures.GAMMA_MAX - OnboardingFeatures.GAMMA_MIN
+    val fade by Motion.animateFloatAsState((gamma - OnboardingFeatures.GAMMA_MIN) / span)
+    PreviewFrame {
+        dark?.let { drawCover(it, size.width, size.height) }
+        bright?.let { drawCover(it, size.width, size.height, fade) }
+    }
+}
+
+internal fun betterGrassPreviewPath(mode: String): String = GRASS_ASSETS + "grass-${mode.lowercase()}.png"
+
+internal val gammaPreviewPaths: List<String> = listOf(GAMMA_ASSETS + GAMMA_DARK, GAMMA_ASSETS + GAMMA_BRIGHT)
+
+internal val modGuidePaths: List<String> = ModGuide.entries.map { it.path }
+
+@Composable
+private fun BetterGrassPreview(mode: Int) {
+    val shots = remember {
+        OnboardingFeatures.BETTER_GRASS_MODES.map { loadOnboardingImage(betterGrassPreviewPath(it)) }
+    }
+    val shot = shots.getOrNull(mode)
+    Box {
+        PreviewFrame {
+            shot?.let { drawCover(it, size.width, size.height) }
+        }
+        FpsBadge(PREVIEW_FPS.getOrElse(mode) { PREVIEW_FPS.last() })
+    }
+}
+
+@Composable
+private fun FireOverlayPreview(height: Double, opacity: Float) {
+    val fire = remember { VanillaTextures.load(VanillaTextures.FIRE) }
+    val scene = remember { loadOnboardingImage(ONBOARDING_ASSETS + "motion-test.png") }
+    val shift by Motion.animateFloatAsState((-height).toFloat())
+    val fade by Motion.animateFloatAsState(opacity / OnboardingFeatures.FIRE_OPACITY_MAX)
+    PreviewFrame {
+        scene?.let { drawCover(it, size.width, size.height) }
+        drawRect(SceneShade)
+        val flames = fire ?: return@PreviewFrame
+        val frame = Rect(0f, 0f, flames.width.toFloat(), flames.width.toFloat())
+        val dy = (FIRE_BASELINE + shift) * size.height
+        for (direction in intArrayOf(-1, 1)) {
+            drawPixelArt(
+                flames,
+                Rect(Offset(direction * size.width * FIRE_QUAD_OFFSET, dy), Size(size.width, size.height)),
+                frame,
+                fireTint(fade),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BlockHighlightPreview(json: String, block: String, width: Float, height: Float) {
+    val style = remember(json) { runCatching { BlockHighlightStyle.parse(json) }.getOrNull() }
+    val textures = remember(block) { BlockHighlightRenderer.faces(block) }
+    var millis by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) {
+        if (Motion.reduced) return@LaunchedEffect
+        val start = System.currentTimeMillis()
+        while (true) withFrameMillis { millis = System.currentTimeMillis() - start }
+    }
+    PreviewFrame(width, height) {
+        val skia = style ?: return@PreviewFrame
+        BlockHighlightRenderer.draw(
+            this, size.width, size.height, skia, textures,
+            System.currentTimeMillis(), millis * BLOCK_SPIN_PER_MS + BLOCK_SPIN_START,
+        )
+    }
+}
+
+@Composable
+private fun HorsePreview(opacity: Float) {
+    val scene = remember {
+        loadOnboardingImage(MOUNT_ASSETS + MOUNT_SCENE) ?: loadOnboardingImage(ONBOARDING_ASSETS + "motion-test.png")
+    }
+    val horse = remember { loadOnboardingImage(MOUNT_ASSETS + MOUNT_FULL) }
+    val fade by Motion.animateFloatAsState(opacity / OnboardingFeatures.HORSE_OPACITY_MAX)
+    PreviewFrame {
+        scene?.let { drawCover(it, size.width, size.height) }
+        horse?.let { drawCover(it, size.width, size.height, fade) }
+    }
+}
+
+@Composable
+private fun ShieldPreview(height: Float) {
+    val scene = remember {
+        loadOnboardingImage(SHIELD_ASSETS + SHIELD_SCENE) ?: loadOnboardingImage(ONBOARDING_ASSETS + "motion-test.png")
+    }
+    val shield = remember { loadOnboardingImage(SHIELD_ASSETS + SHIELD_LAYER) }
+    val drop by Motion.animateFloatAsState(-height)
+    PreviewFrame {
+        scene?.let { drawCover(it, size.width, size.height) }
+        val plate = shield ?: return@PreviewFrame
+        translate(0f, drop * SHIELD_DROP_PER_UNIT * size.height) {
+            drawCover(plate, size.width, size.height)
+        }
+    }
+}
+
+private fun DrawScope.drawPixelArt(
+    image: PolyBitmap,
+    dst: Rect,
+    src: Rect = Rect(0f, 0f, image.width.toFloat(), image.height.toFloat()),
+    tint: Int? = null,
+) {
+    val w = image.width.toFloat()
+    val h = image.height.toFloat()
+    val color = PolyColor(tint ?: -1)
+    drawPoly {
+        it.image(image, dst.left, dst.top, dst.width, dst.height, src.left / w, src.top / h, src.right / w, src.bottom / h, color, FilterQuality.None)
+    }
+}
+
+private fun DrawScope.drawCover(image: PolyBitmap, width: Float, height: Float, alpha: Float = 1f) {
+    val target = width / height
+    val source = image.width.toFloat() / image.height.toFloat()
+    val sourceWidth: Int
+    val sourceHeight: Int
+    if (source > target) {
+        sourceHeight = image.height
+        sourceWidth = (sourceHeight * target).roundToInt()
+    } else {
+        sourceWidth = image.width
+        sourceHeight = (sourceWidth / target).roundToInt()
+    }
+    val u0 = (image.width - sourceWidth) / 2f / image.width
+    val v0 = (image.height - sourceHeight) / 2f / image.height
+    val u1 = u0 + sourceWidth.toFloat() / image.width
+    val v1 = v0 + sourceHeight.toFloat() / image.height
+    val color = PolyColor(((alpha.coerceIn(0f, 1f) * 255).toInt() shl 24) or 0xFFFFFF)
+    drawPoly { it.image(image, 0f, 0f, width, height, u0, v0, u1, v1, color, FilterQuality.Low) }
+}
+
+private fun loadOnboardingImage(path: String): PolyBitmap? = runCatching {
+    val bytes = OxevyBundleOnboardingScreen::class.java.getResourceAsStream("/$path")!!.use { it.readBytes() }
+    PolyBitmap.decode(bytes)
+}.getOrNull()
+
+@Composable
+private fun TermsPage(
+    document: LegalDocument?,
+    onDocument: (LegalDocument) -> Unit,
+    top: Float,
+) {
+    LaunchedEffect(Unit) {
+        if (document == null) LegalDocuments.load().onSuccess(onDocument)
+    }
+
+    val panelWidth = LocalPanelWidth.current
+    if (top > TERMS_CONTENT_TOP) {
+        if (StartupOverlay.enabled()) LockupHeader() else Header("Welcome to", "Oxevy bundle")
+    }
+    Box(
+        Modifier
+            .offset(0.dp, top.dp)
+            .size(panelWidth.dp, (LocalPanelHeight.current - NAV_BOTTOM_INSET - 14f - top).dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Agree to the", style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Normal), textAlign = TextAlign.Center)
+                TermsLink("Terms of Service") {
+                    ClientPlatform.openUri(document?.resolvedTermsUrl ?: LegalDocuments.TERMS_URL)
+                }
+                Text("and", style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Normal), textAlign = TextAlign.Center)
+                TermsLink("Privacy Policy") {
+                    ClientPlatform.openUri(document?.resolvedPrivacyUrl ?: LegalDocuments.PRIVACY_URL)
+                }
+                Text("to use online features.", style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Normal), textAlign = TextAlign.Center)
+            }
+            Text(
+                TERMS_NOTE,
+                modifier = Modifier.width((panelWidth - 80f).dp),
+                color = SocialTextSecondary,
+                style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Light),
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TermsLink(label: String, onClick: () -> Unit) {
+    LinkText(
+        label,
+        onClick,
+        style = OneConfigTheme.current.typography.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline),
+    )
+}
+
+internal object OnboardingKeyCapture {
+    @Volatile
+    var pending: ((InputConstants.Key?) -> Unit)? = null
+
+    fun capture(key: Int): Boolean {
+        val capture = pending ?: return false
+        capture(
+            if (key == InputConstants.KEY_ESCAPE) {
+                null
+            } else {
+                //? if >= 26.3 || = 1.8.9 {
+                /*InputConstants.Type.KEYBOARD.getOrCreate(key)
+                *///?} else {
+                InputConstants.Type.KEYSYM.getOrCreate(key)
+                //?}
+            },
+        )
+        return true
+    }
+}
+
+internal object OnboardingKeys {
+    private const val PAGE_SETTLE_MS = 350L
+
+    private var page = -1
+    private var pageAt = 0L
+    private var next: (() -> Unit)? = null
+    private var back: (() -> Unit)? = null
+    private var blocked: String? = null
+
+    fun update(page: Int, next: (() -> Unit)?, back: (() -> Unit)?, blocked: String?) {
+        if (page != this.page) {
+            this.page = page
+            pageAt = System.currentTimeMillis()
+        }
+        this.next = next
+        this.back = back
+        this.blocked = blocked
+    }
+
+    fun clear() {
+        page = -1
+        next = null
+        back = null
+        blocked = null
+    }
+
+    fun handle(key: Int): Boolean {
+        if (OnboardingKeyCapture.pending != null) return false
+        when (key) {
+            InputConstants.KEY_ESCAPE -> if (!BackStack.dispatch()) (back ?: return false)()
+            InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
+                if (LobbyA11y.keyboardFocused()) return false
+                if (System.currentTimeMillis() - pageAt < PAGE_SETTLE_MS) return true
+                val action = next
+                when {
+                    action != null -> action()
+                    blocked != null -> A11y.say(blocked.orEmpty(), true)
+                    else -> return false
+                }
+            }
+            else -> return false
+        }
+        return true
+    }
+}
+
+private fun modCardTitle(card: ModCard): String = when (card) {
+    ModCard.GRASS -> "Better Grass"
+    ModCard.FIRE_OVERLAY -> "Fire Overlay"
+    ModCard.SHIELD_HEIGHT -> "Shield Height"
+    ModCard.MOUNT -> "Mount Opacity"
+    ModCard.CAPES -> "Wavey Capes"
+    ModCard.SKIN_LAYERS -> "3D Skin Layers"
+    ModCard.DYNAMIC_LIGHTS -> "Dynamic Lights"
+    ModCard.GAMMA -> "Fullbright"
+    ModCard.BLOCK_HIGHLIGHT -> "Block Highlight"
+}
+
+private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean): String {
+    val body = when (step) {
+        OnboardingStep.Accessibility -> ""
+        OnboardingStep.Terms ->
+            "Welcome to Oxevy bundle. Agree to the Terms of Service and Privacy Policy to use online features. $TERMS_NOTE"
+        OnboardingStep.LookAndFeel -> "Look and Feel. Choose the UI colors, UI style and GUI scale."
+        OnboardingStep.Screens ->
+            "Screens. " + ScreenPart.shown.joinToString(", ") { it.title } + "."
+        OnboardingStep.Sprint -> "Toggle Sprint. $SPRINT_TEXT"
+        is OnboardingStep.Mods -> "Mods: " + step.cards.joinToString(" and ") { modCardTitle(it) } + "."
+        OnboardingStep.Watermark -> "Watermark. $WATERMARK_TEXT"
+        OnboardingStep.BlockHighlight -> "Block Highlight. Pick a preset to start from, then adjust the outline and fill."
+        OnboardingStep.MotionBlur ->
+            if (waiting) {
+                "Motion Blur. Checking your frame rate, about 6 seconds."
+            } else {
+                "Motion Blur. Choose Disabled, Performance or Quality, then set the blur strength."
+            }
+        is OnboardingStep.Guide ->
+            "Where to change this later: ${step.guide.feature}. ${step.guide.route.replace(" → ", ", then ")}. ${step.guide.options}."
+        OnboardingStep.Done -> "All Done! $DONE_TEXT"
+    }
+    return "Step ${page + 1}. $body"
+}
+
+private enum class ModGuide(
+    val card: ModCard,
+    val feature: String,
+    val route: String,
+    val options: String,
+    val shot: String,
+) {
+    GRASS(
+        ModCard.GRASS,
+        "Better Grass",
+        "Mods \u2192 LambdaBetterGrass",
+        "Better Grass",
+        "better-grass.png",
+    ),
+    FIRE(
+        ModCard.FIRE_OVERLAY,
+        "Fire Overlay",
+        "Mods \u2192 Overlay Tweaks \u2192 HUD \u2192 Fire",
+        "Fire Overlay Height and Fire Overlay Opacity",
+        "overlay-fire.png",
+    ),
+    SHIELD(
+        ModCard.SHIELD_HEIGHT,
+        "Shield Height",
+        "Mods \u2192 Overlay Tweaks \u2192 Items \u2192 Shields",
+        "Shield Height",
+        "overlay-shield.png",
+    ),
+    MOUNT(
+        ModCard.MOUNT,
+        "Mount Opacity",
+        "Mods \u2192 Mount Opacity \u2192 General",
+        "One slider per mount you can ride",
+        "mount-opacity.png",
+    ),
+    BLOCK_OUTLINE(
+        ModCard.BLOCK_HIGHLIGHT,
+        "Custom Block Highlight",
+        "Mods \u2192 Custom Block Highlight \u2192 Behaviour \u2192 Presets",
+        "Configure the outline or choose from presets",
+        "block-outline.png",
+    )
+    ;
+
+    val path: String get() = GUIDE_ASSETS + shot
+
+    companion object {
+        fun of(card: ModCard): ModGuide? = entries.firstOrNull { it.card == card }
+    }
+}
+
+private sealed interface OnboardingStep {
+    data object Accessibility : OnboardingStep
+    data object Terms : OnboardingStep
+    data object LookAndFeel : OnboardingStep
+    data object Screens : OnboardingStep
+    data object Sprint : OnboardingStep
+
+    data class Mods(val cards: List<ModCard>) : OnboardingStep
+
+    data object BlockHighlight : OnboardingStep
+
+    data object Watermark : OnboardingStep
+
+    data object MotionBlur : OnboardingStep
+
+    data class Guide(val guide: ModGuide) : OnboardingStep
+    data object Done : OnboardingStep
+}
+
+private class ModReads(
+    val grass: Int?,
+    val fireHeight: Double?,
+    val fireOpacity: Float?,
+    val shield: Float?,
+    val horse: Float?,
+    val capes: Boolean?,
+    val layers: Boolean?,
+    val gamma: Float?,
+    val gammaToggled: Float?,
+    val gammaSmooth: Boolean?,
+    val blockHighlight: String?,
+    val dynamicLights: Int?,
+) {
+    val cards: List<ModCard> = buildList {
+        if (grass != null) add(ModCard.GRASS)
+        if (fireHeight != null && (!OnboardingFeatures.fireOverlayOpacityAvailable || fireOpacity != null)) {
+            add(ModCard.FIRE_OVERLAY)
+        }
+        if (shield != null) add(ModCard.SHIELD_HEIGHT)
+        if (horse != null) add(ModCard.MOUNT)
+        if (capes != null) add(ModCard.CAPES)
+        if (layers != null) add(ModCard.SKIN_LAYERS)
+        if (gamma != null) add(ModCard.GAMMA)
+        if (blockHighlight != null) add(ModCard.BLOCK_HIGHLIGHT)
+        if (dynamicLights != null) add(ModCard.DYNAMIC_LIGHTS)
+    }
+
+    companion object {
+        fun read(enabled: Boolean): ModReads {
+            fun <T> ifAvailable(available: Boolean, read: () -> T?): T? =
+                if (enabled && available) read() else null
+            return ModReads(
+                grass = ifAvailable(OnboardingFeatures.betterGrassAvailable) {
+                    OnboardingFeatures.currentBetterGrassMode()
+                },
+                fireHeight = ifAvailable(OnboardingFeatures.fireOverlayAvailable) {
+                    OnboardingFeatures.currentFireOverlayHeight()
+                },
+                fireOpacity = ifAvailable(
+                    OnboardingFeatures.fireOverlayAvailable && OnboardingFeatures.fireOverlayOpacityAvailable,
+                ) { OnboardingFeatures.currentFireOverlayOpacity() },
+                shield = ifAvailable(OnboardingFeatures.shieldHeightAvailable) {
+                    OnboardingFeatures.currentShieldHeight()
+                },
+                horse = ifAvailable(OnboardingFeatures.mountOpacityAvailable) {
+                    OnboardingFeatures.currentHorseOpacity()
+                },
+                capes = ifAvailable(OnboardingFeatures.waveyCapesAvailable) {
+                    OnboardingFeatures.currentWaveyCapes()
+                },
+                layers = ifAvailable(OnboardingFeatures.skinLayersAvailable) {
+                    OnboardingFeatures.currentSkinLayers()
+                },
+                gamma = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) {
+                    OnboardingFeatures.currentGamma()
+                },
+                gammaToggled = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) {
+                    OnboardingFeatures.currentGammaToggled()
+                },
+                gammaSmooth = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) {
+                    OnboardingFeatures.currentGammaSmooth()
+                },
+                // Always open on the vanilla preset; an existing CBH config is only replaced if the page is edited
+                blockHighlight = ifAvailable(BlockHighlightPresets.available) {
+                    runCatching { BlockHighlightPresets.presetJson(BlockHighlightPresets.DEFAULT) }.getOrNull()
+                },
+                dynamicLights = ifAvailable(OnboardingFeatures.dynamicLightsAvailable) {
+                    OnboardingFeatures.currentDynamicLightsMode()
+                },
+            )
+        }
+    }
+}
+
+private const val DESIGN_WIDTH = 1920f
+private const val DESIGN_HEIGHT = 1080f
+private const val UI_SCALE = DESIGN_WIDTH / 1240f
+private const val PANEL_WIDTH = 880f
+private const val PANEL_HEIGHT = 660f
+private const val MOTION_BLUR_MIN = 1
+private const val MOTION_BLUR_MAX = 10
+
+private const val CONTENT_TOP = 140f
+private const val CONTENT_BOTTOM = 557f
+private const val SECTION_GAP = 24f
+private const val STYLE_CARD_WIDTH = 130f
+private const val STYLE_CARD_GAP = 12f
+private const val STYLE_PREVIEW_WIDTH = 112f
+private const val STYLE_PREVIEW_HEIGHT = 72f
+private const val LABEL_HEIGHT = 32f
+private const val MOD_CARDS_PER_PAGE = 2
+private const val MOD_GRID_CARD_WIDTH = 190f
+private const val MOD_GRID_CARD_HEIGHT = 140f
+private const val MOD_GRID_GAP = 19f
+private const val CARD_MARGIN = 48f
+private const val CARD_GAP = 24f
+private const val CARD_WIDTH = (PANEL_WIDTH - CARD_MARGIN * 2f - CARD_GAP) / MOD_CARDS_PER_PAGE
+private const val CARD_TOP = 134f
+private const val CARD_HEIGHT = 430f
+private const val CARD_PADDING = 20f
+private const val CARD_CONTENT_WIDTH = CARD_WIDTH - CARD_PADDING * 2f
+private const val CARD_PREVIEW_HEIGHT = 150f
+private const val CARD_TITLE_GAP = 12f
+private const val CARD_DESC_GAP = 12f
+private const val CARD_ROW_GAP = 6f
+private const val CARD_ROW_HEIGHT = 28f
+private const val CARD_ROW_GUTTER = 8f
+private const val CARD_LABEL_WIDTH = 94f
+private const val CARD_VALUE_WIDTH = 62f
+private const val CARD_SLIDER_WIDTH =
+    CARD_CONTENT_WIDTH - CARD_LABEL_WIDTH - CARD_VALUE_WIDTH - CARD_ROW_GUTTER * 2f
+private const val CARD_DROPDOWN_WIDTH = CARD_CONTENT_WIDTH - CARD_LABEL_WIDTH - CARD_ROW_GUTTER
+private const val CARD_MENU_ITEM_HEIGHT = 26f
+private const val CARD_MENU_PADDING = 5f
+private const val CARD_MENU_INSET = 10f
+private const val CARD_MENU_GAP = 6f
+private const val CARD_CHIP_GAP = 8f
+private const val CARD_CHIP_WIDTH =
+    (CARD_CONTENT_WIDTH - CARD_LABEL_WIDTH - CARD_ROW_GUTTER - CARD_CHIP_GAP) / 2f
+
+private const val CAPE_WAVE_FRAMES = 8
+private const val CAPE_WAVE_LOOP_MS = 1080
+
+private const val FIRE_QUAD_OFFSET = 0.12f
+private const val FIRE_BASELINE = 0.3f
+private const val FIRE_ALPHA = 0xCC
+private const val SHIELD_DROP_PER_UNIT = 1.0f
+private const val BLOCK_SPIN_PER_MS = 0.0004f
+private const val CBH_WIDTH_MIN = 1f
+private const val CBH_WIDTH_MAX = 10f
+private const val SWATCH_SIZE = 20f
+private const val SLIDER_KEY_STEP = 0.05f
+private const val SWATCH_GAP = 3f
+private val SWATCH_PALETTE = listOf(
+    0x000000, 0xFFFFFF, 0xE5484D, 0xF5A524, 0xF5E142, 0x46C35A, 0x5BCEFA, 0x9B6BF2,
+)
+private val RainbowSwatch = Brush.sweepGradient(
+    listOf(0xFFFF0000, 0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFF0000FF, 0xFFFF00FF, 0xFFFF0000).map { Color(it) },
+)
+private const val EDITOR_HEIGHT = 9 * CARD_ROW_HEIGHT + 8 * CARD_ROW_GAP
+private const val EDITOR_TOP = CARD_TOP + (CARD_HEIGHT - EDITOR_HEIGHT) / 2f
+private const val EDITOR_PREVIEW_WIDTH = PANEL_WIDTH - CARD_MARGIN * 2f - CARD_GAP - CARD_CONTENT_WIDTH
+private const val BLOCK_SPIN_START = 0.6f
+private fun fireTint(fade: Float): Int =
+    ((FIRE_ALPHA * fade.coerceIn(0f, 1f)).toInt() shl 24) or 0xFFFFFF
+private val PreviewBackground = Color(0xFF273137)
+private val SceneShade = Color(0x59000000)
+
+private const val MODE_CARD_WIDTH = 240f
+private const val MODE_CARD_HEIGHT = 212f
+private const val MODE_CARD_FOOTER = 38f
+// Three lines of the 12sp description font whose line height is 1.5em
+private const val MODE_CARD_DESC_HEIGHT = 3f * 12f * 1.5f
+private const val BLUR_CARDS_X = (PANEL_WIDTH - (MODE_CARD_WIDTH * 3f + 36f)) / 2f
+private const val BLUR_CARDS_Y = 130f
+private const val BLUR_STRENGTH_LABEL_Y = BLUR_CARDS_Y + MODE_CARD_HEIGHT + 26f
+private const val BLUR_SLIDER_Y = BLUR_STRENGTH_LABEL_Y + LABEL_HEIGHT
+private const val BLUR_PREVIEW_Y = BLUR_SLIDER_Y + 26f + 16f
+private const val BLUR_PREVIEW_HEIGHT = CONTENT_BOTTOM - BLUR_PREVIEW_Y
+private const val TERMS_PANEL_WIDTH = 620f
+private const val ACCESSIBILITY_PANEL_HEIGHT = 348f
+private const val ACCESSIBILITY_MARGIN = 26f
+private const val ACCESSIBILITY_GAP = 8f
+private const val ACCESSIBILITY_TEXT_Y = 112f
+private const val ACCESSIBILITY_ROWS_Y = 156f
+private const val ACCESSIBILITY_LINK_INSET = 26f
+private const val ACCESSIBILITY_ROW_HEIGHT = 32f
+private const val ACCESSIBILITY_BASE_ROWS = 2
+private const val FOCUS_BORDER_WIDTH = 2f
+private const val CARD_PILL_WIDTH = 300f
+private const val CARD_PILL_HEIGHT = 84f
+private const val CARD_PILL_CENTER = 74f
+private const val CARD_CONTENT_DELAY = 0.35f
+private const val LOBBY_PANEL_SCALE = UI_SCALE * GUI_DENSITY_TRIM * LobbyLayout.DESIGN_WIDTH / DESIGN_WIDTH
+private const val LOBBY_TERMS_HEIGHT = 300f
+private const val LOBBY_TERMS_TOP = 118f
+private const val TERMS_PANEL_HEIGHT = 170f
+private const val TERMS_CONTENT_TOP = 30f
+private const val NAV_BOTTOM_INSET = 56f
+private const val SECONDARY_ACTION_WIDTH = 120f
+private const val HINT_WIDTH = 200f
+private const val BLUR_SAMPLE_TIMEOUT_MILLIS = 10_000L
+private const val MIN_TEXT_CONTRAST = 4.5f
+private const val FPS_MIDDLE_BLEND = 0.5f
+private const val HUD_BACKGROUND_ALPHA = 0.5f
+private const val TERMS_NOTE =
+    "Declining turns off crash reports, friends, parties, world hosting, featured servers, cosmetics and the Marketplace. You can change this later in Settings."
+private const val SPRINT_TEXT = "Turn sprinting into a toggle so you keep running after you let go of the key."
+private const val WATERMARK_TEXT =
+    "Show the Oxevy bundle logo in inventories and options screens. You can move, resize or recolor it later in settings."
+private const val SCREENS_TOP = 122f
+private const val SCREENS_WIDTH = PANEL_WIDTH - CARD_MARGIN * 2f
+private const val SCREENS_ACTION_WIDTH = 96f
+private const val SCREENS_HEADER_GAP = 14f
+private const val SCREEN_ROW_HEIGHT = 44f
+private const val SCREEN_ROW_GAP = 6f
+private const val SCREEN_ROW_PADDING = 14f
+private const val SCREEN_TITLE_WIDTH = 190f
+private const val SCREEN_CHIP_WIDTH = 92f
+private const val SCREEN_CHIP_HEIGHT = 28f
+private const val WATERMARK_PREVIEW_WIDTH = 232f
+private const val WATERMARK_PREVIEW_HEIGHT = 56f
+private const val WATERMARK_LOGO_SIZE = 28f
+private const val WATERMARK_WORDMARK_HEIGHT = 18f
+private const val WATERMARK_WORDMARK_WIDTH = WATERMARK_WORDMARK_HEIGHT * (3571f / 810f) // viewBox aspect of oxevybundle.svg
+private const val DONE_TEXT = "That’s all for now, thank you for choosing Oxevy bundle! We hope you have a nice experience using it."
+
+private val LocalCardTitle = compositionLocalOf { "" }
+
+private val LocalPanelWidth = compositionLocalOf { PANEL_WIDTH }
+private val LocalPanelHeight = compositionLocalOf { PANEL_HEIGHT }
+private const val ONBOARDING_ASSETS = "assets/oxevybundle/onboarding/"
+private const val GRASS_ASSETS = "assets/oxevybundle/onboarding/bettergrass/"
+private const val MOUNT_ASSETS = "assets/oxevybundle/onboarding/mountopacity/"
+private const val MOUNT_SCENE = "mount-scene.png"
+private const val MOUNT_FULL = "mount-full.png"
+private const val WAVEY_ASSETS = "assets/oxevybundle/onboarding/waveycapes/"
+private const val DYNAMIC_LIGHTS_ASSETS = "assets/oxevybundle/onboarding/dynamiclights/"
+private const val SKINLAYERS_ASSETS = "assets/oxevybundle/onboarding/skinlayers/"
+private const val GAMMA_ASSETS = "assets/oxevybundle/onboarding/gamma/"
+private const val GAMMA_DARK = "gamma-dark.png"
+private const val GAMMA_BRIGHT = "gamma-bright.png"
+private const val SHIELD_ASSETS = "assets/oxevybundle/onboarding/shield/"
+private const val SHIELD_SCENE = "shield-scene.png"
+private const val SHIELD_LAYER = "shield-layer.png"
+private const val MAIN_MENU_ASSETS = "assets/oxevybundle/mainmenu/"
+private const val BRAND_ASSETS = "assets/oxevybundle/brand/"
+private const val GUIDE_ASSETS = "assets/oxevybundle/onboarding/guides/"
+private const val GUIDE_TEXT_Y = 128f
+private const val GUIDE_SHOT_Y = 188f
+private const val GUIDE_HEIGHT = CONTENT_BOTTOM - GUIDE_SHOT_Y
+private const val GUIDE_WIDTH = PANEL_WIDTH - CARD_MARGIN * 2f
+private const val GUIDE_MARGIN = CARD_MARGIN
+
+private const val HUD_TEXT_SIZE = 21f
+private const val HUD_PADDING = HUD_TEXT_SIZE * (4f / 9f)
+private const val HUD_RADIUS = HUD_TEXT_SIZE * (4f / 9f)
+

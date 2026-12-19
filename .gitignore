@@ -4,7 +4,6 @@
 *.iml
 *.ipr
 *.iws
-
 # IntelliJ
 out/
 # mpeltonen/sbt-idea plugin
@@ -118,6 +117,22 @@ gradle-app.setting
 run/
 runs/
 assets/
+# Track the three procedural trail sprites while keeping other local assets ignored.
+!src/main/resources/assets/
+!src/main/resources/assets/oxevy/
+!src/main/resources/assets/oxevy/textures/
+!src/main/resources/assets/oxevy/textures/particles/
+src/main/resources/assets/oxevy/textures/particles/*
+!src/main/resources/assets/oxevy/textures/particles/firefly.png
+!src/main/resources/assets/oxevy/textures/particles/heart.png
+!src/main/resources/assets/oxevy/textures/particles/star.png
+# Include the entity-outline shader pair while leaving other local shader assets ignored.
+!src/main/resources/assets/oxevy/shaders/
+src/main/resources/assets/oxevy/shaders/*
+!src/main/resources/assets/oxevy/shaders/entity/
+src/main/resources/assets/oxevy/shaders/entity/*
+!src/main/resources/assets/oxevy/shaders/entity/outline.fsh
+!src/main/resources/assets/oxevy/shaders/entity/outline.vsh
 sample-modules-and-rendering/
 # Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
 !gradle-wrapper.jar
@@ -146,7 +161,7 @@ latest.txt
 idk123.md
 gemini-svg*.svg
 metor client code */
-web/
+/web/
 webmainmenu/*.backup
 # stale hashed web build leftovers at resources root (unreferenced)
 src/main/resources/disclose-version-*.js

@@ -21,12 +21,18 @@ public class MixinJoinMultiplayerScreen extends Screen {
     @Inject(method = "init", at = @At("TAIL"))
     private void onInit(CallbackInfo ci) {
         this.addRenderableWidget(
+            //? if < 26.3
             Button.builder(Component.literal("Accounts"), button -> this.minecraft.setScreen(new AccountsScreen(this)))
+            //? if >= 26.3
+            //Button.builder(Component.literal("Accounts"), button -> this.minecraft.gui.setScreen(new AccountsScreen(this)))
                 .bounds(this.width - 85, 5, 80, 20)
                 .build()
         );
         this.addRenderableWidget(
+            //? if < 26.3
             Button.builder(Component.literal("Proxies"), button -> this.minecraft.setScreen(new ProxiesScreen(this)))
+            //? if >= 26.3
+            //Button.builder(Component.literal("Proxies"), button -> this.minecraft.gui.setScreen(new ProxiesScreen(this)))
                 .bounds(this.width - 170, 5, 80, 20)
                 .build()
         );

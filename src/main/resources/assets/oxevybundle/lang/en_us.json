@@ -1,0 +1,21 @@
+{
+  "oxevybundle.hostWorld": "Host World",
+  "oxevybundle.mainmenu.switchToOxevyBundle": "Oxevy bundle Menu",
+  "oxevybundle.featured.sponsored": "Sponsored",
+  "oxevybundle.featured.restore": "Restore",
+  "oxevybundle.reconnect": "Reconnect",
+  "oxevybundle.serverFolder": "Folder",
+  "oxevybundle.serverFolder.hint": "Folder (optional)",
+  "oxevybundle.serverFolder.pick": "Pick an existing folder",
+  "oxevybundle.serverSort": "Sort: %s",
+  "oxevybundle.serverSort.custom": "Custom",
+  "oxevybundle.mmc.debugifyNote": "Oxevy bundle note: we automatically disable the bannable features from Debugify, so you can keep playing safely.",
+  "oxevybundle.session.refresh": "Refresh Session",
+  "oxevybundle.session.refreshing": "Refreshing session...",
+  "oxevybundle.session.reconnecting": "Reconnecting...",
+  "oxevybundle.session.refreshFailed": "Refresh failed - click to retry",
+  "oxevybundle.page.wardrobe": "Wardrobe",
+  "oxevybundle.sodium.options.view_bobbing.tooltip": "If enabled, the player's view will sway and bob when moving around. Players who experience motion sickness while playing may benefit from disabling this.",
+  "oneconfig.themes.caption.oxevy": "Frosted panels, the Oxevy look",
+  "oneconfig.themes.caption.oxevy_glass": "See-through glass over your game"
+}

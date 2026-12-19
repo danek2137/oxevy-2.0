@@ -5,6 +5,9 @@ import me.alpha432.oxevy.features.modules.client.ClickGuiModule;
 import me.alpha432.oxevy.util.render.CustomFont;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
@@ -85,6 +88,20 @@ public class OxevyMainMenu extends Screen {
         }
     }
 
+    //? if >= 26.3 {
+    /*
+    private void drawLine(GuiGraphicsExtractor context, float x1, float y1, float x2, float y2, int color, float width) {
+        // Tesselator is gone in 26.3; a short fill-based line keeps the plexus effect.
+        int steps = (int) Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+        for (int i = 0; i <= steps; i++) {
+            float t = steps == 0 ? 0f : i / (float) steps;
+            int px = Math.round(x1 + (x2 - x1) * t);
+            int py = Math.round(y1 + (y2 - y1) * t);
+            context.fill(px, py, px + 1, py + 1, color);
+        }
+    }
+    *///?}
+    //? if < 26.3 {
     private void drawLine(GuiGraphics context, float x1, float y1, float x2, float y2, int color, float width) {
         BufferBuilder bufferBuilder = Tesselator.getInstance()
                 .begin(VertexFormat.Mode.LINES, DefaultVertexFormat.POSITION_COLOR_LINE_WIDTH);
@@ -92,8 +109,12 @@ public class OxevyMainMenu extends Screen {
         bufferBuilder.addVertexWith2DPose(context.pose(), x2, y2).setColor(color).setLineWidth(width);
         me.alpha432.oxevy.util.render.Layers.lines().draw(bufferBuilder.buildOrThrow());
     }
+    //?}
 
     @Override
+    //? if >= 26.3
+    //public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    //? if < 26.3
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         tickBg(delta);
 
@@ -150,12 +171,12 @@ public class OxevyMainMenu extends Screen {
         float logoScale = 1.48f;
         context.pose().translate(sidebarW / 2.0f, 32);
         context.pose().scale(logoScale, logoScale);
-        context.drawString(CustomFont.logo(), "OXEVY", -CustomFont.logo().width("OXEVY") / 2, 0, accentRGB, true);
+        GuiPortCompat.text(context, CustomFont.logo(), "OXEVY", -CustomFont.logo().width("OXEVY") / 2, 0, accentRGB, true);
         context.pose().popMatrix();
 
         // Subtitle
         String subtitle = "PREMIUM MINECRAFT CLIENT";
-        context.drawString(CustomFont.font(), subtitle, sidebarW / 2 - CustomFont.font().width(subtitle) / 2, 65, 0xFF888899, false);
+        GuiPortCompat.text(context, CustomFont.font(), subtitle, sidebarW / 2 - CustomFont.font().width(subtitle) / 2, 65, 0xFF888899, false);
 
         // Divider
         RenderUtil.rect(context, 15, 80, sidebarW - 15, 81, 0x1EFFFFFF);
@@ -188,7 +209,7 @@ public class OxevyMainMenu extends Screen {
             // Text with slide offset
             float textX = btnX + 10 + (btnHoverStates[i] * 5f);
             int textColor = hovered ? 0xFFFFFFFF : 0xFFCCCCCC;
-            context.drawString(CustomFont.font(), BTN_TEXTS[i], (int) textX, y + (btnH - 8) / 2, textColor, false);
+            GuiPortCompat.text(context, CustomFont.font(), BTN_TEXTS[i], (int) textX, y + (btnH - 8) / 2, textColor, false);
         }
 
         // Sidebar Footer Player Profile
@@ -196,7 +217,7 @@ public class OxevyMainMenu extends Screen {
         RenderUtil.rect(context, 15, footerY - 10, sidebarW - 15, footerY - 9, 0x1EFFFFFF);
 
         String username = minecraft.getUser().getName();
-        context.drawString(CustomFont.font(), "Welcome, " + username, 20, footerY, 0xFFE2E8F0, false);
+        GuiPortCompat.text(context, CustomFont.font(), "Welcome, " + username, 20, footerY, 0xFFE2E8F0, false);
 
         // TODO: Client Update Log (commented out for now)
         // int rightCardX = sidebarW + 30;
@@ -206,7 +227,7 @@ public class OxevyMainMenu extends Screen {
         // if (changelogH > 80) {
         //     RenderUtil.roundRect(context, rightCardX, rightCardY, rightCardW, changelogH, 6f, 0xAA080812);
         //     RenderUtil.rect(context, rightCardX, rightCardY, rightCardX + rightCardW, rightCardY + 2, accentRGB);
-        //     context.drawString(CustomFont.font(), "CLIENT UPDATE LOG", rightCardX + 15, rightCardY + 12, accentRGB, false);
+        //     GuiPortCompat.text(context, CustomFont.font(), "CLIENT UPDATE LOG", rightCardX + 15, rightCardY + 12, accentRGB, false);
         //     String[] logs = {
         //         "- v1.0.0 Release stable build",
         //         "- Brand new modern Sidebar Menu",
@@ -218,16 +239,19 @@ public class OxevyMainMenu extends Screen {
         //     int textY = rightCardY + 34;
         //     for (String log : logs) {
         //         if (textY + 12 > rightCardY + changelogH - 10) break;
-        //         context.drawString(CustomFont.font(), log, rightCardX + 15, textY, 0xFF94A3B8, false);
+        //         GuiPortCompat.text(context, CustomFont.font(), log, rightCardX + 15, textY, 0xFF94A3B8, false);
         //         textY += 14;
         //     }
         // }
 
         // Bottom right watermark info
         String verInfo = "Oxevy Client v1.0.0 | MC 1.21.1";
-        context.drawString(CustomFont.font(), verInfo, width - CustomFont.font().width(verInfo) - 15, height - 20, 0xFF475569, false);
+        GuiPortCompat.text(context, CustomFont.font(), verInfo, width - CustomFont.font().width(verInfo) - 15, height - 20, 0xFF475569, false);
 
-        super.render(context, mouseX, mouseY, delta);
+    //? if >= 26.3
+    //super.extractRenderState(context, mouseX, mouseY, delta);
+    //? if < 26.3
+    super.render(context, mouseX, mouseY, delta);
     }
 
     @Override
@@ -249,23 +273,23 @@ public class OxevyMainMenu extends Screen {
                 if (isHovered(mouseX, mouseY, btnX, y, btnW, btnH)) {
                     switch (i) {
                         case 0 -> {
-                            minecraft.setScreen(new SelectWorldScreen(this));
+                            GuiPortCompat.setScreen(minecraft, new SelectWorldScreen(this));
                             return true;
                         }
                         case 1 -> {
-                            minecraft.setScreen(new JoinMultiplayerScreen(this));
+                            GuiPortCompat.setScreen(minecraft, new JoinMultiplayerScreen(this));
                             return true;
                         }
                         case 2 -> {
-                            minecraft.setScreen(new OptionsScreen(this, minecraft.options));
+                            GuiPortCompat.setScreen(minecraft, new OptionsScreen(this, minecraft.options));
                             return true;
                         }
                         case 3 -> {
-                            minecraft.setScreen(new ConfigsScreen());
+                            GuiPortCompat.setScreen(minecraft, new ConfigsScreen());
                             return true;
                         }
                         case 4 -> {
-                            minecraft.setScreen(ClickGuiScreen.getInstance());
+                            GuiPortCompat.setScreen(minecraft, ClickGuiScreen.getInstance());
                             return true;
                         }
                         case 5 -> {

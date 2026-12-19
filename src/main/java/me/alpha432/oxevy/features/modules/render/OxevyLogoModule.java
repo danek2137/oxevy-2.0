@@ -5,8 +5,9 @@ import me.alpha432.oxevy.event.system.Subscribe;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
 import me.alpha432.oxevy.network.OxevyUserManager;
+import me.alpha432.oxevy.util.CameraUtil;
+import me.alpha432.oxevy.util.GuiCompat;
 import me.alpha432.oxevy.util.render.RenderUtil;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -24,13 +25,18 @@ public class OxevyLogoModule extends Module {
         super("OxevyLogo", "Shows Oxevy logo above other Oxevy users. -oxevy network needed", Category.RENDER);
     }
 
+    //? if >= 26.3 {
+    /*@Subscribe
+    public void onRender2D(Render2DEvent event) {
+    }
+    *///?} else {
     @Subscribe
     public void onRender2D(Render2DEvent event) {
         if (!isEnabled()) return;
         if (mc.level == null || mc.player == null) return;
 
-        GuiGraphics ctx = event.getContext();
-        Vec3 cameraPos = mc.gameRenderer.getMainCamera().position();
+        var ctx = event.getContext();
+        Vec3 cameraPos = CameraUtil.get().position();
         Matrix4f projMatrix = mc.gameRenderer.getProjectionMatrix(mc.getWindow().getGuiScaledWidth() / (float) mc.getWindow().getGuiScaledHeight());
 
         for (Entity entity : mc.level.entitiesForRendering()) {
@@ -62,9 +68,10 @@ public class OxevyLogoModule extends Module {
 
             int textX = (int) (screenPos[0] - textWidth / 2f);
             int textY = (int) (screenPos[1] - mc.font.lineHeight / 2f);
-            ctx.drawString(mc.font, text, textX, textY, color, false);
+            GuiCompat.text(ctx, mc.font, text, textX, textY, color, false);
         }
     }
+    //?}
 
     private float[] project(double worldX, double worldY, double worldZ, Vec3 cameraPos, Matrix4f projMatrix) {
         float dx = (float) (worldX - cameraPos.x);

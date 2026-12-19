@@ -210,6 +210,14 @@ public class BedrockCosmeticRenderer {
         }
     }
 
+    //? if < 1.21.11 {
+    /*public static void render(PoseStack poseStack, Object collector,
+                               BedrockGeometry geometry, Identifier textureLocation,
+                               int packedLight, float ageInTicks) {
+        // Bedrock cosmetics need submitCustomGeometry (1.21.11+); no-op on older versions.
+    }
+    *///?}
+
     // Face UV order: East, West, Down, Up, North, South (matching reference Cube.kt)
     private static UVRect[] getFaceUVRects(BedrockGeometry.UVData uvData, float[] cubeSize,
                                            int texW, int texH, boolean mirror) {

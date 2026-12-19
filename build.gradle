@@ -1,4 +1,3 @@
-import java.nio.file.Paths
 import org.gradle.process.ExecOperations
 
 import javax.inject.Inject
@@ -9,7 +8,7 @@ abstract class CompileNativeRpcTask extends DefaultTask {
 
     @TaskAction
     void compile() {
-        def nativeDir = project.file("src/main/native/rpc")
+        def nativeDir = project.rootProject.file("src/main/native/rpc")
         def nativeOutDir = project.file("build/native")
         def javaHome = System.getenv("JAVA_HOME") ?: project.providers.exec {
             commandLine "bash", "-c", 'dirname $(dirname $(readlink -f $(which java)))'
@@ -57,36 +56,97 @@ abstract class CompileNativeRpcTask extends DefaultTask {
     }
 }
 
-plugins {
-    id 'fabric-loom' version "$loom_version"
-    id 'com.github.gmazzo.buildconfig' version "$buildconfig_version"
-    id 'org.jetbrains.kotlin.jvm' version "$kotlin_version"
+abstract class CompileNativeMusicTask extends DefaultTask {
+    @Inject
+    abstract ExecOperations getExecOperations()
+
+    @TaskAction
+    void compile() {
+        def nativeDir = project.rootProject.file("src/main/native/music")
+        def nativeOutDir = project.file("build/native")
+        def cmakeBuildDir = project.file("build/native-music-cmake")
+        def javaHome = System.getenv("JAVA_HOME") ?: System.getProperty("java.home")
+        nativeOutDir.mkdirs()
+
+        def os = org.gradle.internal.os.OperatingSystem.current()
+        if (os.isLinux()) {
+            cmakeBuildDir.mkdirs()
+            execOperations.exec {
+                commandLine "cmake", "-S", nativeDir.absolutePath,
+                        "-B", cmakeBuildDir.absolutePath,
+                        "-DJAVA_HOME=${javaHome}",
+                        "-DCMAKE_BUILD_TYPE=Release",
+                        "-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=${nativeOutDir.absolutePath}"
+            }
+            execOperations.exec {
+                commandLine "cmake", "--build", cmakeBuildDir.absolutePath, "--config", "Release"
+            }
+
+            // Keep Windows covered on Linux when the same MinGW cross-compiler
+            // used by the RPC build is installed.
+            def mingw = project.providers.exec {
+                commandLine "bash", "-c", "command -v x86_64-w64-mingw32-g++ || true"
+            }.standardOutput.asText.get().trim()
+            if (mingw) {
+                execOperations.exec {
+                    commandLine mingw, "-shared", "-O2", "-std=c++17",
+                            "-I${javaHome}/include",
+                            "-I${nativeDir}/../rpc/win32",
+                            "-static-libgcc", "-static-libstdc++", "-Wl,--kill-at",
+                            "${nativeDir}/music_windows.cpp",
+                            "-o", "${nativeOutDir}/oxevy-music.dll"
+                }
+            } else {
+                logger.lifecycle("mingw not found; skipping Windows oxevy-music.dll")
+            }
+        } else if (os.isWindows()) {
+            execOperations.exec {
+                commandLine "g++", "-shared", "-O2", "-std=c++17",
+                        "-I${javaHome}/include",
+                        "-I${nativeDir}/../rpc/win32",
+                        "-static-libgcc", "-static-libstdc++", "-Wl,--kill-at",
+                        "${nativeDir}/music_windows.cpp",
+                        "-o", "${nativeOutDir}/oxevy-music.dll"
+            }
+        } else {
+            logger.lifecycle("No native music backend for this OS; the Java fallback remains enabled")
+        }
+    }
 }
 
-// ===== Multi-version build =====
-// Defaults come from gradle.properties (currently 1.21.11). Build another version with:
-//   ./gradlew build -PmcVersion=1.21.8
-// Per-version overrides live in versions/<mcVersion>/:
-//   gradle.properties - minecraft/fabric/loader versions
-//   excludes.txt     - shared source/resource files replaced by this version
-//   java/ kotlin/    - version-specific replacements for divergent classes
-//   resources/       - version-specific resource overrides (e.g. mixins json)
-def defaultMcVersion = project.property("minecraft_version").toString()
-def mcVersion = project.findProperty("mcVersion")?.toString() ?: defaultMcVersion
-def mcProfileDir = file("versions/${mcVersion}")
-def mcPropertiesFile = file("${mcProfileDir}/gradle.properties")
+plugins {
+    // Loom variant (remap vs unobfuscated) is chosen by loom-back-compat in settings.gradle
+    id 'dev.kikugie.loom-back-compat'
+    id 'com.github.gmazzo.buildconfig' version "$buildconfig_version"
+    id 'org.jetbrains.kotlin.jvm' version "$kotlin_version"
+    id 'org.jetbrains.kotlin.plugin.compose' version "$kotlin_version"
+    // OxevyBundle source uses @Serializable / kotlinx.serialization.* - needs the compiler plugin
+    id 'org.jetbrains.kotlin.plugin.serialization' version "$kotlin_version"
+    // OxevyBundle imports relocated io.ktor / io.sentry packages; rebuild those shaded jars locally
+    id 'com.gradleup.shadow' version '9.6.1'
+}
+
+// ===== Multi-version build (Stonecutter) =====
+// This central script runs once per node; Stonecutter supplies the version and
+// loads versions/<version>/gradle.properties for that build instance.
+def mcVersion = stonecutter.current.version
+def is118 = mcVersion == '1.21.8'
+def is1111 = mcVersion == '1.21.11'
+def is263 = mcVersion == '26.3'
 def mcFabricVersion = project.property("fabric_version").toString()
 def mcLoaderVersion = project.property("loader_version").toString()
-if (mcPropertiesFile.exists()) {
-    Properties mcProps = new Properties()
-    mcPropertiesFile.withInputStream { mcProps.load(it) }
-    if (mcProps.getProperty("minecraft_version")) mcVersion = mcProps.getProperty("minecraft_version")
-    if (mcProps.getProperty("fabric_version")) mcFabricVersion = mcProps.getProperty("fabric_version")
-    if (mcProps.getProperty("loader_version")) mcLoaderVersion = mcProps.getProperty("loader_version")
-}
-def mcBuildOverride = mcVersion != defaultMcVersion
-if (mcBuildOverride) {
-    buildDir = file("build/${mcVersion}")
+
+// OxevyBundle's comment scopes use these constants; Stitcher fails on unknown IDs.
+stonecutter {
+    constants['fabric'] = true
+    constants['ornithe'] = false
+    constants['wwaypoints'] = true
+    constants['iris'] = true
+    constants['dh'] = true
+    // 1.21.11+ renamed ResourceLocation to Identifier; older nodes reverse it.
+    replacements.string(is1111, 'identifier') {
+        replace('ResourceLocation', 'Identifier')
+    }
 }
 
 def requestedTasks = gradle.startParameter.taskNames
@@ -100,7 +160,7 @@ for (taskName in requestedTasks) {
     }
 }
 
-def versionPropsFile = file("gradle.properties")
+def versionPropsFile = rootProject.file("gradle.properties")
 Properties versionProps = new Properties()
 versionPropsFile.withInputStream { versionProps.load(it) }
 
@@ -125,7 +185,7 @@ if (shouldBumpVersion) {
     versionProps.store(versionPropsFile.newWriter(), null)
 }
 
-var USING_GIT = Paths.get(System.getProperty("user.dir")).resolve(".git").toFile().exists()
+var USING_GIT = rootProject.file(".git").exists()
 var GIT_HASH = execute("git rev-parse --short HEAD")
 
 version = oxevyModVersion
@@ -146,71 +206,74 @@ buildConfig {
 }
 
 sourceSets.main.java.srcDirs += file("${buildDir}/gen/buildconfig/src/main")
-sourceSets.main.kotlin.srcDirs += "src/main/kotlin"
+sourceSets.main.kotlin.srcDirs += rootProject.file("src/main/kotlin")
 
-if (mcBuildOverride) {
-    def mergedJava = file("${buildDir}/generated/version-src/java")
-    def mergedKotlin = file("${buildDir}/generated/version-src/kotlin")
-    def mergedResources = file("${buildDir}/generated/version-src/resources")
+// Node overrides stay additive. Stonecutter 0.9 has no files.disable(), so for
+// non-VCS nodes we merge the post-processed generated sources with the node
+// overrides into node-local dirs. Stonecutter's own outputs are never replaced.
+if (is118 || is263) {
+    def nodeDir = rootProject.file("versions/${mcVersion}")
+    def scGen = stonecutter.tasks.generatedSourcesDir.get().asFile
+    def mergedJava = layout.buildDirectory.dir('generated/version-src/java')
+    def mergedKotlin = layout.buildDirectory.dir('generated/version-src/kotlin')
+    def mergedResources = layout.buildDirectory.dir('generated/version-src/resources')
 
-    def excludes = []
-    def excludesFile = file("${mcProfileDir}/excludes.txt")
-    if (excludesFile.exists()) {
-        excludesFile.eachLine { line ->
-            def l = line.trim()
-            if (l && !l.startsWith("#")) excludes.add(l)
-        }
-    }
+    def excludesFile = rootProject.file("${nodeDir}/excludes.txt")
+    def excluded = excludesFile.exists()
+        ? excludesFile.readLines('UTF-8').collect { it.trim() }.findAll { it && !it.startsWith('#') }
+        : []
 
-    tasks.register("syncVersionSources") {
+    def mergeVersionSources = tasks.register('mergeVersionSources') {
+        group = 'build'
+        description = "Merges Stonecutter-generated sources with ${mcVersion} overrides"
         outputs.upToDateWhen { false }
-        doFirst {
+        inputs.file(excludesFile)
+        doLast {
             delete mergedJava, mergedKotlin, mergedResources
             copy {
-                from("src/main/java")
+                from(new File(scGen, 'main/java'))
                 into mergedJava
+                excluded.each { rel -> exclude "**/${rel}" }
             }
             copy {
-                from("src/main/kotlin")
+                from(new File(scGen, 'main/kotlin'))
                 into mergedKotlin
+                excluded.each { rel -> exclude "**/${rel}" }
             }
             copy {
-                from("src/main/resources")
+                from(new File(scGen, 'main/resources'))
                 into mergedResources
+                excluded.each { rel -> exclude "**/${rel}" }
             }
-            excludes.each { rel ->
-                delete file("${mergedJava}/${rel}")
-                delete file("${mergedKotlin}/${rel}")
-                delete file("${mergedResources}/${rel}")
+            if (rootProject.file("${nodeDir}/java").exists()) {
+                copy { from(rootProject.file("${nodeDir}/java")); into mergedJava }
             }
-            if (file("${mcProfileDir}/java").exists()) {
-                copy {
-                    from "${mcProfileDir}/java"
-                    into mergedJava
-                }
+            if (rootProject.file("${nodeDir}/kotlin").exists()) {
+                copy { from(rootProject.file("${nodeDir}/kotlin")); into mergedKotlin }
             }
-            if (file("${mcProfileDir}/kotlin").exists()) {
-                copy {
-                    from "${mcProfileDir}/kotlin"
-                    into mergedKotlin
-                }
+            if (rootProject.file("${nodeDir}/resources").exists()) {
+                copy { from(rootProject.file("${nodeDir}/resources")); into mergedResources }
             }
-            if (file("${mcProfileDir}/resources").exists()) {
-                copy {
-                    from "${mcProfileDir}/resources"
-                    into mergedResources
+            // 1.21.8 still calls the type ResourceLocation; shared sources use the 1.21.11 name.
+            if (is118) {
+                [mergedJava, mergedKotlin].each { dir ->
+                    fileTree(dir).matching { include '**/*.java'; include '**/*.kt' }.each { File f ->
+                        def text = f.getText('UTF-8')
+                        def rewritten = text.replaceAll(/\bIdentifier\b/, 'ResourceLocation')
+                                             .replaceAll(/\.identifier\(\)/, '.location()')
+                        if (rewritten != text) f.setText(rewritten, 'UTF-8')
+                    }
                 }
             }
         }
     }
-
     sourceSets.main.java.srcDirs = [mergedJava, file("${buildDir}/gen/buildconfig/src/main"), file("${buildDir}/generated/sources/buildConfig/main")]
     sourceSets.main.kotlin.srcDirs = [mergedKotlin, mergedJava, file("${buildDir}/generated/sources/buildConfig/main")]
     sourceSets.main.resources.srcDirs = [mergedResources]
 
-    tasks.withType(JavaCompile).configureEach { dependsOn("syncVersionSources") }
-    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach { dependsOn("syncVersionSources") }
-    tasks.named("processResources") { dependsOn("syncVersionSources") }
+    tasks.matching { it.name in ['compileJava', 'compileKotlin', 'processResources'] }.configureEach {
+        dependsOn(mergeVersionSources)
+    }
 }
 
 base {
@@ -219,17 +282,110 @@ base {
 
 repositories {
     mavenCentral()
+    google()
+    maven {
+        url = uri("https://repo.polyfrost.org/releases")
+        content { excludeGroup('com.github.rfresh2') }
+    }
+    maven {
+        url = uri("https://repo.polyfrost.org/snapshots")
+        content { excludeGroup('com.github.rfresh2') }
+    }
+    maven {
+        url = uri("https://redirector.kotlinlang.org/maven/compose-dev")
+        content { includeGroupAndSubgroups("org.jetbrains") }
+    }
+    maven { url = uri("https://api.modrinth.com/maven") }
+    maven { url = uri("https://central.sonatype.com/repository/maven-snapshots") }
     maven { url = uri("https://maven.wispforest.io/releases/") }
     maven { url = uri("https://jitpack.io") }
+    maven { url = uri(rootProject.file("libs/local-maven")) }
+    // OxevyBundle dependencies not covered by the repositories above
+    maven { url = uri("https://maven.kikugie.dev/releases") }       // mixinsquared
+    maven { url = uri("https://maven.bawnorton.com/releases") }     // mixinsquared-fabric
+    maven { url = uri("https://maven.maxhenkel.de/repository/public") } // Simple Voice Chat API
+    maven { url = uri("https://maven.cloverclient.com/releases") }  // gg.sona:eos
+    maven { url = uri("https://maven.taumc.org/releases") }         // celeritas-common
+    maven { url = uri("https://maven.2b2t.vc/releases") }           // Baritone 26.3-SNAPSHOT
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/oxevy.accesswidener")
+    // 26.3 is unobfuscated: its widener uses the `official` namespace, not `named`.
+    accessWidenerPath = is263
+        ? rootProject.file("versions/26.3/resources/oxevy.accesswidener")
+        : rootProject.file("src/main/resources/oxevy.accesswidener")
+}
+
+// ===== OxevyBundle shaded libraries =====
+// OxevyBundle source imports com.oxevy.bundle.libs.{ktor,sentry}.* directly, so the
+// relocation has to happen before compilation. Only the two shaded jars are rebuilt here;
+// kotlinx.serialization stays unrelocated and comes from FLK at runtime.
+shadow {
+    addShadowJarToAssembleLifecycle = false
+}
+
+configurations {
+    ktorShade {
+        canBeConsumed = false
+        canBeResolved = true
+        // FLK/nested jars already provide these; a second copy would only bloat the mod.
+        exclude group: 'org.jetbrains.kotlin'
+        exclude group: 'org.slf4j'
+        for (module in ['kotlinx-serialization-core-jvm', 'kotlinx-serialization-json-jvm',
+                        'kotlinx-serialization-cbor-jvm', 'kotlinx-io-core-jvm', 'kotlinx-io-bytestring-jvm']) {
+            exclude group: 'org.jetbrains.kotlinx', module: module
+        }
+    }
+    sentryShade {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
+}
+
+def relocatedDir = layout.buildDirectory.dir('relocated')
+
+def relocateSentry = tasks.register('relocateSentry', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    group = 'build'
+    description = 'Relocates io.sentry into com.oxevy.bundle.libs.sentry'
+    configurations = [project.configurations.sentryShade]
+    relocate 'io.sentry', 'com.oxevy.bundle.libs.sentry'
+    exclude 'META-INF/native-image/**', 'META-INF/INDEX.LIST', 'META-INF/*.SF',
+            'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class'
+    archiveBaseName = 'sentry-relocated'
+    archiveVersion = ''
+    archiveClassifier = ''
+    destinationDirectory = relocatedDir
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+// Ktor carries its own relocated coroutines so a stale unrelocated copy from another mod
+// cannot win; OxevyBundle code itself still uses FLK's coroutines.
+def relocateKtor = tasks.register('relocateKtor', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    group = 'build'
+    description = 'Relocates io.ktor and its coroutines for OxevyBundle'
+    configurations = [project.configurations.ktorShade]
+    relocate 'io.ktor', 'com.oxevy.bundle.libs.ktor'
+    relocate 'kotlinx.coroutines', 'com.oxevy.bundle.libs.coroutines'
+    relocate '_COROUTINE', 'com.oxevy.bundle.libs.coroutines._COROUTINE'
+    mergeServiceFiles()
+    exclude 'META-INF/versions/9/module-info.class', 'META-INF/INDEX.LIST',
+            'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA',
+            'META-INF/com.android.tools/**', 'META-INF/proguard/**',
+            'DebugProbesKt.bin', 'org/intellij/**', 'org/jetbrains/annotations/**',
+            'module-info.class'
+    archiveBaseName = 'ktor-relocated'
+    archiveVersion = ''
+    archiveClassifier = ''
+    destinationDirectory = relocatedDir
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
 }
 
 dependencies {
     minecraft "com.mojang:minecraft:${mcVersion}"
-    mappings loom.officialMojangMappings()
+    loomx.applyMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${mcLoaderVersion}"
     // Fabric API
     modImplementation "net.fabricmc.fabric-api:fabric-api:${mcFabricVersion}"
@@ -237,21 +393,152 @@ dependencies {
     include implementation("com.github.cattyngmd.catformat:catformat-core:${project.catformat_version}")
     include modImplementation("com.github.cattyngmd.catformat:catformat-fabric:${project.catformat_version}")
 
+    // Embedded Baritone pathfinding (LGPL-3.0). 1.21.11 uses the baked local jar;
+    // 26.3 takes the upstream snapshot from maven.2b2t.vc.
+    def baritoneCoordinate = is263
+            ? 'com.github.rfresh2:baritone-fabric:26.3-SNAPSHOT'
+            : 'com.github.rfresh2:baritone-fabric:1.21.11-oxevy'
+    modImplementation baritoneCoordinate
+    include baritoneCoordinate
+
     // Fabric Language Kotlin - include runtime
     modImplementation "net.fabricmc:fabric-language-kotlin:${project.fabric_kotlin_version}"
     include("net.fabricmc:fabric-language-kotlin:${project.fabric_kotlin_version}")
+
+    // 1.21.11 keeps the baked rebranded fork; 1.21.8 uses upstream per-version artifacts.
+    if (is1111) {
+        modImplementation "org.polyfrost.oneconfig:oneconfig-oxevy:1.9.5"
+        modImplementation "org.polyfrost:polycompose-1.21.11-fabric:3.0.10"
+        // Nest the two mod jars only; transitives (FLK, Compose libs) are already provided.
+        include("org.polyfrost.oneconfig:oneconfig-oxevy:1.9.5") { transitive = false }
+        include("org.polyfrost:polycompose-1.21.11-fabric:3.0.10") { transitive = false }
+    } else if (is263) {
+        // Oxevy-branded OneConfig fork, re-baked for 26.3 (self-contained jar).
+        modImplementation "org.polyfrost.oneconfig:oneconfig-oxevy:1.9.5-26.3-fabric"
+        modImplementation "org.polyfrost:polycompose-26.3-fabric:3.0.7"
+        include("org.polyfrost.oneconfig:oneconfig-oxevy:1.9.5-26.3-fabric") { transitive = false }
+        include("org.polyfrost:polycompose-26.3-fabric:3.0.7") { transitive = false }
+    } else {
+        modImplementation "org.polyfrost.oneconfig:1.21.8-fabric:1.9.5"
+        modImplementation "org.polyfrost:polycompose-1.21.8-fabric:3.0.7"
+        // Upstream splits OneConfig's API into plain (non-mod) jars; needed for compilation.
+        for (module in ['config', 'config-impl', 'events', 'hud', 'internal',
+                        'notifications', 'ui', 'utils', 'relocator']) {
+            compileOnly("org.polyfrost.oneconfig:${module}:1.9.5") { transitive = false }
+        }
+        include("org.polyfrost.oneconfig:1.21.8-fabric:1.9.5") { transitive = false }
+        include("org.polyfrost:polycompose-1.21.8-fabric:3.0.7") { transitive = false }
+    }
+    // compile-only APIs that used to arrive transitively from the upstream OneConfig jar
+    compileOnly "org.polyfrost.oneconfig:mod-toggles:1.0.0"
+    compileOnly "com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.3.7-beta.3"
+    // Runtime libraries OneConfig's modules expect to be provided by the host.
+    for (dep in [
+        "org.polyfrost.oneconfig:mod-toggles:1.0.0",
+        "org.commonmark:commonmark:0.33.0",
+        "net.kyori:adventure-api:4.25.0",
+        "net.kyori:adventure-key:4.25.0",
+        "net.kyori:adventure-text-logger-slf4j:4.25.0",
+        "net.kyori:adventure-text-minimessage:4.25.0",
+        "net.kyori:adventure-text-serializer-plain:4.25.0",
+        "net.kyori:adventure-text-serializer-ansi:4.25.0",
+        "net.kyori:adventure-text-serializer-commons:4.25.0",
+        "net.kyori:adventure-text-serializer-gson:4.25.0",
+        "net.kyori:adventure-text-serializer-json:4.25.0",
+        "net.kyori:adventure-platform-api:4.4.1",
+        // the full fabric variant (the shared-fabric-repack is missing the PlatformHooks
+        // service + impl that AdventureCommon.<clinit> requires — its absence blanked whole pages)
+        "net.kyori:adventure-platform-fabric:${is118 ? '6.6.0' : (is263 ? '7.2.0' : '6.8.0')}",
+        "net.kyori:ansi:1.1.1",
+        "net.kyori:examination-api:1.3.0",
+        "net.kyori:examination-string:1.3.0",
+        "com.electronwill.night-config:core:3.9.0",
+        "com.electronwill.night-config:json:3.9.0",
+        "com.electronwill.night-config:toml:3.9.0",
+        "com.electronwill.night-config:yaml:3.9.0",
+        "org.yaml:snakeyaml:1.33",
+        (is263 ? 'maven.modrinth:hypixel-mod-api:1.0.2+build.1+mc26.1'
+               : 'maven.modrinth:hypixel-mod-api:1.0.1+build.1+mc1.21'),
+        "net.hypixel:mod-api:1.0.1",
+        "net.hypixel:hypixel-data:0.2.0",
+        "net.kyori:option:1.1.0",
+        // OxevyBundle 1.21.11 uses the Fabric variant at beta.3 (also needs the AP below)
+        "com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.3.7-beta.3",
+        "com.twelvemonkeys.common:common-image:3.15.3",
+        "com.twelvemonkeys.common:common-io:3.15.3",
+        "com.twelvemonkeys.common:common-lang:3.15.3",
+        "com.twelvemonkeys.imageio:imageio-bmp:3.15.3",
+        "com.twelvemonkeys.imageio:imageio-core:3.15.3",
+        "com.twelvemonkeys.imageio:imageio-metadata:3.15.3",
+        "com.twelvemonkeys.imageio:imageio-webp:3.15.3",
+        "ca.weblite:java-objc-bridge:1.3.0"
+    ]) {
+        include(dep) { transitive = false }
+    }
+    compileOnly "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0"
+
+    // ---- OxevyBundle 1.21.11 dependencies ----
+    // Shaded jars (versions from stonecutter.properties.toml)
+    sentryShade 'io.sentry:sentry:7.22.6'
+    implementation files(relocateSentry.flatMap { it.archiveFile })
+    for (module in ['io.ktor:ktor-client-core', 'io.ktor:ktor-client-cio',
+                    'io.ktor:ktor-client-content-negotiation', 'io.ktor:ktor-serialization-kotlinx-json']) {
+        ktorShade "${module}:3.5.2"
+    }
+    implementation files(relocateKtor.flatMap { it.archiveFile })
+
+    // Compile-only copies of libraries FLK already ships at runtime (versions from FLK 1.14.1).
+    // The serialization plugin above emits code that needs these types at compile time.
+    for (module in ['kotlinx-serialization-core-jvm', 'kotlinx-serialization-json-jvm', 'kotlinx-serialization-cbor-jvm']) {
+        compileOnly "org.jetbrains.kotlinx:${module}:1.11.0"
+    }
+    compileOnly 'org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1'
+    compileOnly 'org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1'
+
+    // OxevyBundle runtime libraries, nested in the mod jar like upstream does with include(...).
+    include implementation('gg.sona:eos:2.2.0')
+    include implementation('io.github.jaredmdobson:concentus:1.0.2')
+    include implementation('com.moulberry:mixinconstraints:1.1.0')
+    annotationProcessor 'com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.3.7-beta.3'
+
+    // Optional integration targets; 1.21.11 versions from OxevyBundle's stonecutter.properties.toml.
+    // compile-only: these are other mods, never bundled.
+    modCompileOnly("maven.modrinth:sodium:${is263 ? 'mc26.3r1-0.9.2-beta.2-fabric' : 'mc1.21.11-0.8.13-fabric'}") { transitive = false }
+    modCompileOnly("maven.modrinth:iris:${is263 ? '1.11.7+26.3-fabric' : '1.10.8+1.21.11-fabric'}") { transitive = false }
+    modCompileOnly("maven.modrinth:distanthorizons:${is263 ? '3.3.4-26.3' : '3.3.3-1.21.11'}") { transitive = false }
+    modCompileOnly('maven.modrinth:wwaypoints:8hPTY1SS') { transitive = false }
+    if (is263) {
+        modCompileOnly('maven.modrinth:modmenu:21.0.0-alpha.1') { transitive = false }
+    }
+    compileOnly('maven.modrinth:debugify:26.2.0.0') { transitive = false }
+    compileOnly('de.maxhenkel.voicechat:voicechat-api:2.6.20') { transitive = false }
+    compileOnly('org.embeddedt.celeritas:celeritas-common:2.5.0-pre.1') { transitive = false }
+    compileOnly 'com.nikoverflow:exploit-preventer-api:1.0.0'
+    // Minecraft ships OSHI at runtime; OxevyBundle's JvmAdvisor compiles against it.
+    compileOnly 'com.github.oshi:oshi-core:6.9.0'
 
     // MCEF (built-in browser) - 1.21.11 version.
     // mcef-modern is a separate Fabric mod; do NOT include it as a nested JAR
     // (it lacks fabric.mod.json). It must be present in the user's mods folder
     // at runtime. We declare modImplementation for compile-time access only.
-    modImplementation files("libs/mcef-modern-0.3.3+mc1.21.11.jcef146.0.10.jar")
+    if (is1111) {
+        modImplementation files(rootProject.file("libs/mcef-modern-0.3.3+mc1.21.11.jcef146.0.10.jar"))
+    } else if (is263) {
+        modImplementation files(rootProject.file("libs/mcef-modern-0.3.3+mc26.3.jcef146.0.10.jar"))
+    }
     // jcef-api and jcefmaven are mcef-modern's own runtime deps; they come
     // transitively via mcef-modern, so we don't need to bundle them.
     
     // Explicitly include kotlin runtime
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.0.21")
-    
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.20")
+
+    // HUD rendering: rounded glass panels / lines / ellipses (0x3C50/Renderer).
+    // The upstream 2.1.5 build targets 1.21.10 and uses removed RenderLayer APIs;
+    // this is the 1.21.11 port (Cypphi/Renderer), bundled locally. There is no 26.3 artifact.
+    // HarfBuzz natives are deliberately omitted: HUDs only use ExtendedDrawContext, not the font engine.
+    if (is1111) {
+        include modImplementation("io.github.0x3c50.renderer:renderer-fabric:2.1.11")
+    }
 }
 
 processResources {
@@ -268,10 +555,26 @@ processResources {
         expand "version": modVersion,
                 "minecraft_version": minecraftVersion,
                 "loader_version": loaderVersion
+        if (is263) {
+            // The 26.3 resource variant already pins the 26.3 MCEF build.
+            filter { String line ->
+                if (line.contains('"mcef-modern"')) {
+                    return line.replace('0.3.3+mc1.21.11.jcef146.0.10', '0.3.3+mc26.3.jcef146.0.10')
+                }
+                return line
+            }
+        } else if (is118) {
+            // mcef-modern ships only on 1.21.11; drop it and the preceding comma.
+            filter { String line ->
+                if (line.contains('"mcef-modern"')) return ''
+                if (line.contains('"minecraft"')) return line.replaceFirst(/,\s*$/, '')
+                return line
+            }
+        }
     }
 }
 
-def targetJavaVersion = 21
+def targetJavaVersion = is263 ? 25 : 21
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
     if (targetJavaVersion >= 10 || JavaVersion.current().isJava10Compatible()) {
@@ -303,8 +606,15 @@ sourcesJar {
 }
 
 jar {
-    from("LICENSE") {
+    from(rootProject.file("LICENSE")) {
         rename { "${it}_${archives_base_name}" }
+    }
+    // Ship the relocated OxevyBundle libraries in the same jar (they are plain classes, not mods).
+    from(zipTree(relocateSentry.flatMap { it.archiveFile })) {
+        exclude 'META-INF/MANIFEST.MF'
+    }
+    from(zipTree(relocateKtor.flatMap { it.archiveFile })) {
+        exclude 'META-INF/MANIFEST.MF'
     }
 }
 
@@ -312,9 +622,14 @@ def nativeOutDir = file("build/native")
 def nativeResourceDir = file("build/native-resources/oxevy/native")
 
 tasks.register("compileNativeRpc", CompileNativeRpcTask)
+tasks.register("compileNativeMusic", CompileNativeMusicTask) {
+    inputs.dir(rootProject.file("src/main/native/music"))
+    outputs.files("build/native/liboxevy-music.so", "build/native/oxevy-music.dll")
+}
 
 tasks.register("stageNativeRpc", Sync) {
     dependsOn("compileNativeRpc")
+    dependsOn("compileNativeMusic")
     def os = org.gradle.internal.os.OperatingSystem.current()
     def hostPlatform = os.isWindows() ? "windows" : (os.isMacOsX() ? "macos" : "linux")
     def arch = System.getProperty("os.arch")
@@ -329,6 +644,16 @@ tasks.register("stageNativeRpc", Sync) {
     if (hostPlatform == "linux") {
         from(file("${nativeOutDir}/oxevy-rpc.dll")) {
             into("windows-x86_64")
+        }
+        from(file("${nativeOutDir}/liboxevy-music.so")) {
+            into("${hostPlatform}-${hostArchDir}")
+        }
+        from(file("${nativeOutDir}/oxevy-music.dll")) {
+            into("windows-x86_64")
+        }
+    } else if (hostPlatform == "windows") {
+        from(file("${nativeOutDir}/oxevy-music.dll")) {
+            into("${hostPlatform}-${hostArchDir}")
         }
     }
     into(nativeResourceDir)
@@ -359,4 +684,87 @@ def execute(String cmd) {
     }
     return output.standardOutput.getAsText().getOrElse("nogit")
             .replaceAll("\n", "");
+}
+
+// The Renderer port pins fabricloader to ~0.18.4, but Oxevy ships 0.19.2.
+// Loosen only the JiJ'd copy's metadata so Fabric accepts the bundled library.
+def patchRendererLoaderRange = { File jarFile ->
+    def tmp = File.createTempFile("oxevy-renderer-patch", ".jar")
+    def zin = new java.util.zip.ZipInputStream(new FileInputStream(jarFile))
+    def zout = new java.util.zip.ZipOutputStream(new FileOutputStream(tmp))
+    while (true) {
+        def entry = zin.nextEntry
+        if (entry == null) break
+        byte[] data = zin.readAllBytes()
+        if (entry.name.startsWith("META-INF/jars/") && entry.name.toLowerCase().contains("renderer") && entry.name.endsWith(".jar")) {
+            def nestedIn = new java.util.zip.ZipInputStream(new ByteArrayInputStream(data))
+            def nestedOut = new ByteArrayOutputStream()
+            def nestedZip = new java.util.zip.ZipOutputStream(nestedOut)
+            while (true) {
+                def n = nestedIn.nextEntry
+                if (n == null) break
+                byte[] nd = nestedIn.readAllBytes()
+                if (n.name == "fabric.mod.json") {
+                    nd = new String(nd, "UTF-8")
+                            .replaceAll(/"fabricloader"\s*:\s*"~[0-9.]+"/, '"fabricloader": ">=0.18.4"')
+                            .getBytes("UTF-8")
+                }
+                def n2 = new java.util.zip.ZipEntry(n.name)
+                n2.method = java.util.zip.ZipEntry.DEFLATED
+                nestedZip.putNextEntry(n2)
+                nestedZip.write(nd)
+                nestedZip.closeEntry()
+            }
+            nestedZip.close()
+            nestedIn.close()
+            data = nestedOut.toByteArray()
+        }
+        def out = new java.util.zip.ZipEntry(entry.name)
+        out.method = java.util.zip.ZipEntry.DEFLATED
+        zout.putNextEntry(out)
+        zout.write(data)
+        zout.closeEntry()
+    }
+    zin.close()
+    zout.close()
+    java.nio.file.Files.move(tmp.toPath(), jarFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+}
+if (is1111) {
+    tasks.named("jar") { doLast { patchRendererLoaderRange(archiveFile.get().asFile) } }
+    // remapJar does not exist on unobfuscated Loom; configure lazily so setup never fails.
+    tasks.matching { it.name == 'remapJar' }.configureEach {
+        doLast { patchRendererLoaderRange(archiveFile.get().asFile) }
+    }
+}
+
+// Unobfuscated Loom strips `accessWidener` from fabric.mod.json and has no remapJar
+// to restore it, so declare the widener again in the finished jar.
+if (is263) {
+    tasks.named("jar") { doLast {
+        def jarFile = archiveFile.get().asFile
+        def tmp = File.createTempFile("oxevy-aw-patch", ".jar")
+        def zin = new java.util.zip.ZipInputStream(new FileInputStream(jarFile))
+        def zout = new java.util.zip.ZipOutputStream(new FileOutputStream(tmp))
+        while (true) {
+            def entry = zin.nextEntry
+            if (entry == null) break
+            byte[] data = zin.readAllBytes()
+            if (entry.name == "fabric.mod.json") {
+                def text = new String(data, "UTF-8")
+                if (!text.contains('"accessWidener"')) {
+                    text = text.replaceFirst(/(\{\s*"schemaVersion"\s*:\s*1\s*,)/,
+                        '$1"accessWidener":"oxevy.accesswidener",')
+                    data = text.getBytes("UTF-8")
+                }
+            }
+            def out = new java.util.zip.ZipEntry(entry.name)
+            out.method = java.util.zip.ZipEntry.DEFLATED
+            zout.putNextEntry(out)
+            zout.write(data)
+            zout.closeEntry()
+        }
+        zin.close()
+        zout.close()
+        java.nio.file.Files.move(tmp.toPath(), jarFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    } }
 }

@@ -5,9 +5,14 @@ import me.alpha432.oxevy.event.impl.render.Render3DEvent;
 import me.alpha432.oxevy.event.system.Subscribe;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.GuiCompat;
 import me.alpha432.oxevy.util.render.NametagUtils;
 import me.alpha432.oxevy.util.render.RenderUtil;
+//? if >= 26.3 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
+//?}
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -162,7 +167,11 @@ public class LogoutSpotsModule extends Module {
             }
         }
 
+        //? if >= 26.3 {
+        /*public void render2D(GuiGraphicsExtractor ctx) {
+        *///?} else {
         public void render2D(GuiGraphics ctx) {
+        //?}
             double dist = mc.player.distanceToSqr(x + width / 2, y + height / 2, z + width / 2);
             double viewDist = mc.options.renderDistance().get() * 16;
             if (dist > viewDist * viewDist) return;
@@ -192,7 +201,7 @@ public class LogoutSpotsModule extends Module {
             Color bg = nameBgColor.getValue();
             ctx.fill(bgX, bgY, bgX + bgW, bgY + bgH, bg.getRGB());
 
-            ctx.drawString(mc.font, text, -textWidth / 2, -textHeight, nameColor.getValue().getRGB(), true);
+            GuiCompat.text(ctx, mc.font, text, -textWidth / 2, -textHeight, nameColor.getValue().getRGB(), true);
 
             NametagUtils.end(ctx);
         }

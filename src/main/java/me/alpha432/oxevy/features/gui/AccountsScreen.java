@@ -6,13 +6,18 @@ import me.alpha432.oxevy.util.render.AnimationUtil;
 import me.alpha432.oxevy.util.render.CustomFont;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
+//? if >= 1.21.11
 import net.minecraft.client.input.CharacterEvent;
+//? if >= 1.21.11
 import net.minecraft.client.input.KeyEvent;
+//? if >= 1.21.11
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.awt.Color;
 import java.util.List;
@@ -64,6 +69,9 @@ public class AccountsScreen extends net.minecraft.client.gui.screens.Screen {
     }
 
     @Override
+    //? if >= 26.3
+    //public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    //? if < 26.3
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         openAnimation = AnimationUtil.animate(openAnimation, 1.0f, 0.15f, AnimationUtil.Easing.EASE_OUT);
 
@@ -75,11 +83,11 @@ public class AccountsScreen extends net.minecraft.client.gui.screens.Screen {
         RenderUtil.rect(context, x, y, x + WIDTH, y + HEIGHT, 0xFF121212);
         RenderUtil.rect(context, x, y, x + WIDTH, y + 2, accent());
 
-        context.drawString(CustomFont.font(), "Account Manager", x + 15, y + 12, 0xFFAAAAAA);
+        GuiPortCompat.text(context, CustomFont.font(), "Account Manager", x + 15, y + 12, 0xFFAAAAAA);
 
         String cur = mc.getUser().getName();
         String curText = "Active: " + cur;
-        context.drawString(CustomFont.font(), curText, x + WIDTH - 15 - CustomFont.font().width(curText), y + 12, 0xFF55FF55);
+        GuiPortCompat.text(context, CustomFont.font(), curText, x + WIDTH - 15 - CustomFont.font().width(curText), y + 12, 0xFF55FF55);
 
         // Account list
         int contentY = y + 35 - scrollOffset;
@@ -96,12 +104,12 @@ public class AccountsScreen extends net.minecraft.client.gui.screens.Screen {
                     RenderUtil.roundRect(context, x + 15, contentY, 4, ROW_H, 2f, accent());
                 }
 
-                context.drawString(CustomFont.font(), account, x + 27, contentY + 7, isCurrent ? 0xFFFFFFFF : 0xFFE6E6E6);
+                GuiPortCompat.text(context, CustomFont.font(), account, x + 27, contentY + 7, isCurrent ? 0xFFFFFFFF : 0xFFE6E6E6);
 
                 // Delete button
                 boolean delHover = mouseX >= x + WIDTH - 48 && mouseX <= x + WIDTH - 32 && mouseY >= contentY + 4 && mouseY <= contentY + 18;
                 RenderUtil.roundRect(context, x + WIDTH - 48, contentY + 4, 16, 14, 4f, delHover ? 0x55FF5555 : 0x22FFFFFF);
-                context.drawString(CustomFont.font(), "x", x + WIDTH - 43, contentY + 7, 0xFFFF5555);
+                GuiPortCompat.text(context, CustomFont.font(), "x", x + WIDTH - 43, contentY + 7, 0xFFFF5555);
             }
             contentY += ROW_STEP;
         }
@@ -119,12 +127,15 @@ public class AccountsScreen extends net.minecraft.client.gui.screens.Screen {
             int fh = 120;
             RenderUtil.rect(context, fx, fy, fx + fw, fy + fh, 0xE0121212);
             RenderUtil.rect(context, fx, fy, fx + fw, fy + 2, accent());
-            context.drawString(CustomFont.font(), "Enter Nickname", fx + 15, fy + 12, 0xFFAAAAAA);
+            GuiPortCompat.text(context, CustomFont.font(), "Enter Nickname", fx + 15, fy + 12, 0xFFAAAAAA);
 
             createField.setX(fx + 15);
             createField.setY(fy + 30);
             createField.setWidth(fw - 30);
             createField.setVisible(true);
+            //? if >= 26.3
+            //createField.extractRenderState(context, mouseX, mouseY, delta);
+            //? if < 26.3
             createField.render(context, mouseX, mouseY, delta);
 
             drawButton(context, fx + 15, fy + 64, 100, 20, "Add", 0xFF55FF55, mouseX, mouseY);
@@ -141,23 +152,29 @@ public class AccountsScreen extends net.minecraft.client.gui.screens.Screen {
             int fh = 90;
             RenderUtil.rect(context, fx, fy, fx + fw, fy + fh, 0xE0121212);
             RenderUtil.rect(context, fx, fy, fx + fw, fy + 2, 0xFFFF5555);
-            context.drawString(CustomFont.font(), "Delete account: " + confirmAccount + "?", fx + 15, fy + 14, 0xFFFF5555);
+            GuiPortCompat.text(context, CustomFont.font(), "Delete account: " + confirmAccount + "?", fx + 15, fy + 14, 0xFFFF5555);
             drawButton(context, fx + 15, fy + 44, 100, 20, "Yes", 0xFFFF5555, mouseX, mouseY);
             drawButton(context, fx + 125, fy + 44, 100, 20, "Cancel", 0xFFAAAAAA, mouseX, mouseY);
         }
 
         if (messageTimer > 0) messageTimer--;
         if (!message.isEmpty() && messageTimer > 0) {
-            context.drawString(CustomFont.font(), message, x + 15, y + HEIGHT - 52, 0xFF55FF55);
+            GuiPortCompat.text(context, CustomFont.font(), message, x + 15, y + HEIGHT - 52, 0xFF55FF55);
         }
 
-        super.render(context, mouseX, mouseY, delta);
+    //? if >= 26.3
+    //super.extractRenderState(context, mouseX, mouseY, delta);
+    //? if < 26.3
+    super.render(context, mouseX, mouseY, delta);
     }
 
+    //? if >= 26.3
+    //private void drawButton(GuiGraphicsExtractor context, int bx, int by, int bw, int bh, String label, int textColor, int mouseX, int mouseY) {
+    //? if < 26.3
     private void drawButton(GuiGraphics context, int bx, int by, int bw, int bh, String label, int textColor, int mouseX, int mouseY) {
         boolean hovered = mouseX >= bx && mouseX <= bx + bw && mouseY >= by && mouseY <= by + bh;
         RenderUtil.roundRect(context, bx, by, bw, bh, 4f, hovered ? 0x33FFFFFF : 0x22FFFFFF);
-        context.drawString(CustomFont.font(), label, bx + (bw - CustomFont.font().width(label)) / 2, by + 6, textColor);
+        GuiPortCompat.text(context, CustomFont.font(), label, bx + (bw - CustomFont.font().width(label)) / 2, by + 6, textColor);
     }
 
     private boolean inRect(double mouseX, double mouseY, int rx, int ry, int rw, int rh) {
@@ -165,9 +182,15 @@ public class AccountsScreen extends net.minecraft.client.gui.screens.Screen {
     }
 
     @Override
+    //? if >= 1.21.11
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+    //? if < 1.21.11
+    //public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        //? if >= 1.21.11
         double mouseX = click.x();
+        //? if >= 1.21.11
         double mouseY = click.y();
+        //? if >= 1.21.11
         int button = click.button();
 
         int x = (mc.getWindow().getGuiScaledWidth() - WIDTH) / 2;
@@ -205,7 +228,10 @@ public class AccountsScreen extends net.minecraft.client.gui.screens.Screen {
                     return true;
                 }
                 if (inRect(mouseX, mouseY, fx + 15, fy + 30, 210, 18)) {
+                    //? if >= 1.21.11
                     createField.mouseClicked(click, doubled);
+                    //? if < 1.21.11
+                    //createField.mouseClicked(mouseX, mouseY, button);
                     createField.setFocused(true);
                     return true;
                 }
@@ -238,17 +264,20 @@ public class AccountsScreen extends net.minecraft.client.gui.screens.Screen {
                 return true;
             }
             if (inRect(mouseX, mouseY, x + 135, barY, 110, 20)) {
-                mc.setScreen(parent);
+                GuiPortCompat.setScreen(mc, parent);
                 return true;
             }
         }
 
         if (button == 1) {
-            mc.setScreen(parent);
+            GuiPortCompat.setScreen(mc, parent);
             return true;
         }
 
+        //? if >= 1.21.11
         return super.mouseClicked(click, doubled);
+        //? if < 1.21.11
+        //return super.mouseClicked(mouseX, mouseY, button);
     }
 
     private void commitAdd() {
@@ -285,24 +314,32 @@ public class AccountsScreen extends net.minecraft.client.gui.screens.Screen {
     }
 
     @Override
+    //? if >= 1.21.11
     public boolean keyPressed(KeyEvent input) {
+    //? if < 1.21.11
+    //public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        //? if >= 1.21.11
+        int keyCode = input.key();
         if (showCreateField) {
-            if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+            if (keyCode == GuiPortCompat.KEY_ESCAPE) {
                 closeAdd();
                 return true;
             }
-            if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+            if (keyCode == GuiPortCompat.KEY_ENTER || keyCode == GuiPortCompat.KEY_KP_ENTER) {
                 commitAdd();
                 return true;
             }
+            //? if >= 1.21.11
             return createField.keyPressed(input);
+            //? if < 1.21.11
+            //return createField.keyPressed(keyCode, scanCode, modifiers);
         }
         if (confirmAccount != null) {
-            if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+            if (keyCode == GuiPortCompat.KEY_ESCAPE) {
                 confirmAccount = null;
                 return true;
             }
-            if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+            if (keyCode == GuiPortCompat.KEY_ENTER || keyCode == GuiPortCompat.KEY_KP_ENTER) {
                 Oxevy.accountManager.removeAccount(confirmAccount);
                 setMessage("Deleted account: " + confirmAccount);
                 refreshAccounts();
@@ -311,19 +348,31 @@ public class AccountsScreen extends net.minecraft.client.gui.screens.Screen {
             }
             return true;
         }
-        if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
-            mc.setScreen(parent);
+        if (keyCode == GuiPortCompat.KEY_ESCAPE) {
+            GuiPortCompat.setScreen(mc, parent);
             return true;
         }
+        //? if >= 1.21.11
         return super.keyPressed(input);
+        //? if < 1.21.11
+        //return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
+    //? if >= 1.21.11
     public boolean charTyped(CharacterEvent input) {
+    //? if < 1.21.11
+    //public boolean charTyped(char chr, int modifiers) {
         if (showCreateField) {
+            //? if >= 1.21.11
             return createField.charTyped(input);
+            //? if < 1.21.11
+            //return createField.charTyped(chr, modifiers);
         }
+        //? if >= 1.21.11
         return super.charTyped(input);
+        //? if < 1.21.11
+        //return super.charTyped(chr, modifiers);
     }
 
     @Override

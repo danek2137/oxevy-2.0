@@ -1,8 +1,5 @@
 package me.alpha432.oxevy.features.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuTextureView;
 import me.alpha432.oxevy.features.commands.Command;
 import me.alpha432.oxevy.features.modules.client.ClickGuiModule;
 import me.alpha432.oxevy.web.ClickGuiWebBridge;
@@ -10,18 +7,15 @@ import net.dimaskama.mcef.api.MCEFApi;
 import net.dimaskama.mcef.api.MCEFBrowser;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.BlitRenderState;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import org.joml.Matrix3x2f;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * WebClickGuiScreen - Preloaded CEF browser ClickGui
@@ -122,26 +116,26 @@ public class WebClickGuiScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (!FabricLoader.getInstance().isModLoaded("mcef-modern")) {
             Command.sendMessage("mcef-modern is not installed - using native ClickGui");
-            mc.setScreen(ClickGuiScreen.getInstance());
+            GuiPortCompat.setScreen(mc, ClickGuiScreen.getInstance());
             return;
         }
         try {
             MCEFApi.Initialization init = MCEFApi.initialize();
             if (!init.isDone()) {
                 Command.sendMessage("MCEF is initializing (" + init.getStage() + ") - using native ClickGui");
-                mc.setScreen(ClickGuiScreen.getInstance());
+                GuiPortCompat.setScreen(mc, ClickGuiScreen.getInstance());
                 return;
             }
         } catch (Throwable t) {
             Command.sendMessage("MCEF init failed: " + t.getMessage() + " - using native ClickGui");
-            mc.setScreen(ClickGuiScreen.getInstance());
+            GuiPortCompat.setScreen(mc, ClickGuiScreen.getInstance());
             return;
         }
         
         // Preload browser in background if not already created
         ensureBrowserInitialized();
         
-        mc.setScreen(new WebClickGuiScreen());
+        GuiPortCompat.setScreen(mc, new WebClickGuiScreen());
     }
     
     /**
@@ -270,6 +264,9 @@ public class WebClickGuiScreen extends Screen {
     }
 
     @Override
+    //? if >= 26.3
+    //public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    //? if < 26.3
     public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         // No-op: do not draw the dark dimming gradient vanilla paints behind
         // in-game screens (Screen.renderTransparentBackground fills a ~80%
@@ -278,6 +275,9 @@ public class WebClickGuiScreen extends Screen {
     }
 
     @Override
+    //? if >= 26.3
+    //public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    //? if < 26.3
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         // Frosted-glass backdrop: mark the blur boundary so everything drawn
         // below this GUI stratum (world + HUD) is blurred by the vanilla post
@@ -298,7 +298,7 @@ public class WebClickGuiScreen extends Screen {
             openProgress = 1.0f;
         }
 
-        GpuTextureView view = sharedBrowser.getTextureView();
+        var view = sharedBrowser.getTextureView();
         if (view != null) {
             try {
                 guiGraphics.pose().pushMatrix();
@@ -311,24 +311,7 @@ public class WebClickGuiScreen extends Screen {
                 float alpha = isClosing ? openProgress : 1.0f;
                 int color = (int) (alpha * 255) << 24 | 0xFFFFFF;
                 
-                guiGraphics.guiRenderState.submitGuiElement(new BlitRenderState(
-                        RenderPipelines.GUI_TEXTURED,
-                        TextureSetup.singleTexture(
-                                view,
-                                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
-                        ),
-                        new Matrix3x2f(guiGraphics.pose()),
-                        0,
-                        0,
-                        width,
-                        height,
-                        0.0F,
-                        1.0F,
-                        0.0F,
-                        1.0F,
-                        color,
-                        new ScreenRectangle(0, 0, width, height)
-                ));
+                GuiPortCompat.blit(guiGraphics, view, 0, 0, width, height, color);
                 guiGraphics.pose().popMatrix();
             } catch (Exception ignored) {
             }
@@ -354,7 +337,7 @@ public class WebClickGuiScreen extends Screen {
                 openProgress = 0.0f;
                 // Close the screen after animation completes
                 if (minecraft != null) {
-                    minecraft.setScreen(null);
+                    GuiPortCompat.setScreen(minecraft, null);
                 }
             }
         } else {
@@ -420,16 +403,16 @@ public class WebClickGuiScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (sharedBrowser != null) sharedBrowser.onKeyPressed(event);
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (event.key() == GuiPortCompat.KEY_ESCAPE) {
             if (ClickGuiModule.getInstance().animationsEnabled.getValue()) {
                 startClosing();
             } else if (minecraft != null) {
-                minecraft.setScreen(null);
+                GuiPortCompat.setScreen(minecraft, null);
             }
             return true;
         }
         // F12: open CEF DevTools for debugging
-        if (event.key() == GLFW.GLFW_KEY_F12 && sharedBrowser != null) {
+        if (event.key() == GuiPortCompat.KEY_F12 && sharedBrowser != null) {
             try {
                 // mcef-modern doesn't expose showDevTools() directly.
                 // Try reflection to access the underlying CefBrowser.

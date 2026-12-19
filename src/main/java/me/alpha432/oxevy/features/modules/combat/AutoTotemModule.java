@@ -2,9 +2,10 @@ package me.alpha432.oxevy.features.modules.combat;
 
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.InventoryCompat;
+import me.alpha432.oxevy.util.ScreenUtil;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.inventory.ClickType;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
 public class AutoTotemModule extends Module {
@@ -30,7 +31,7 @@ public class AutoTotemModule extends Module {
     @Override
     public void onDisable() {
         if (closeTicks >= 0 && mc.player != null) {
-            mc.setScreen(null);
+            ScreenUtil.close();
             closeTicks = -1;
         }
     }
@@ -44,7 +45,7 @@ public class AutoTotemModule extends Module {
             return;
         }
         if (closeTicks == 0) {
-            mc.setScreen(null);
+            ScreenUtil.close();
             closeTicks = -1;
         }
 
@@ -73,16 +74,16 @@ public class AutoTotemModule extends Module {
 
         if (clickDelay == 0) {
             int containerSlot = foundSlot < 9 ? foundSlot + 36 : foundSlot;
-            mc.gameMode.handleInventoryMouseClick(containerId, containerSlot, 0, ClickType.PICKUP, mc.player);
+            InventoryCompat.click(containerId, containerSlot, 0, InventoryCompat.Click.PICKUP, mc.player);
             clickDelay = 1;
 
         } else if (clickDelay == 1) {
-            mc.gameMode.handleInventoryMouseClick(containerId, 45, 0, ClickType.PICKUP, mc.player);
+            InventoryCompat.click(containerId, 45, 0, InventoryCompat.Click.PICKUP, mc.player);
             clickDelay = 0;
             foundSlot = -1;
 
             if (openInventory.getValue()) {
-                mc.setScreen(new InventoryScreen(mc.player));
+                ScreenUtil.open(new InventoryScreen(mc.player));
                 closeTicks = 2;
             }
         }

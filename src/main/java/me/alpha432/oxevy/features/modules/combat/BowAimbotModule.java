@@ -6,6 +6,7 @@ import me.alpha432.oxevy.event.impl.render.Render3DEvent;
 import me.alpha432.oxevy.event.system.Subscribe;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.GuiCompat;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
@@ -140,7 +141,7 @@ public class BowAimbotModule extends Module {
         int msgY2 = msgY1 + 12;
 
         event.getContext().fill(msgX1, msgY1, msgX2, msgY2, 0x80000000);
-        event.getContext().drawString(font, message, msgX1 + 2, msgY1 + 2, 0xFFFFFFFF);
+        GuiCompat.text(event.getContext(), font, message, msgX1 + 2, msgY1 + 2, 0xFFFFFFFF);
     }
 
     private Entity findTarget() {

@@ -1,13 +1,9 @@
 package me.alpha432.oxevy.features.modules.hud;
 
-import me.alpha432.oxevy.event.impl.input.MouseInputEvent;
 import me.alpha432.oxevy.event.impl.render.Render2DEvent;
 import me.alpha432.oxevy.event.system.Subscribe;
-import me.alpha432.oxevy.features.gui.HudEditorScreen;
 import me.alpha432.oxevy.features.modules.Module;
-import me.alpha432.oxevy.features.modules.client.ClickGuiModule;
 import me.alpha432.oxevy.features.settings.Setting;
-import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
 import org.joml.Vector2f;
@@ -27,8 +23,7 @@ public abstract class HudModule extends Module {
         rotation.setValue(0.0f);
     });
 
-    private float dragX, dragY, width, height;
-    private boolean dragging, button;
+    private float width, height;
     
     // Animation for hover and general state
     protected float hoverAnim = 0.0f;
@@ -70,27 +65,6 @@ public abstract class HudModule extends Module {
         
         updateAnimations();
 
-        if (mc.screen instanceof HudEditorScreen && button) {
-            if (!dragging && isHovering() && HudEditorScreen.getInstance().currentDragging == null) {
-                dragX = getMouseX() - x;
-                dragY = getMouseY() - y;
-                dragging = true;
-                HudEditorScreen.getInstance().currentDragging = this;
-            }
-
-            if (dragging) {
-                float finalX = Math.min(Math.max(getMouseX() - dragX, 0),
-                        mc.getWindow().getGuiScaledWidth() - width);
-                float finalY = Math.min(Math.max(getMouseY() - dragY, 0),
-                        mc.getWindow().getGuiScaledHeight() - height);
-
-                pos.getValue().x = finalX / mc.getWindow().getGuiScaledWidth();
-                pos.getValue().y = finalY / mc.getWindow().getGuiScaledHeight();
-            }
-        } else {
-            dragging = false;
-        }
-
         GuiGraphics context = e.getContext();
         
         context.pose().pushPose();
@@ -98,18 +72,6 @@ public abstract class HudModule extends Module {
             context.pose().translate(x + width / 2f, y + height / 2f,0.0F);
             context.pose().scale(scale.getValue(), scale.getValue(), 1.0F);
             context.pose().translate(-(x + width / 2f), -(y + height / 2f), 0.0F);
-        }
-
-        if (mc.screen instanceof HudEditorScreen) {
-            boolean isThisDragging = HudEditorScreen.getInstance().currentDragging == this;
-            int borderColor = isThisDragging ? ClickGuiModule.getInstance().color.getValue().getRGB() : 0x55FFFFFF;
-            
-            RenderUtil.rect(context, x - 2, y - 2, x + width + 2, y + height + 2, borderColor, 1.0f);
-            
-            if (isHovering() || isThisDragging) {
-                String label = getName();
-                context.drawString(mc.font, label, (int) x, (int) (y - 12), 0xFFFFFFFF);
-            }
         }
 
         drawContent(e);
@@ -122,21 +84,6 @@ public abstract class HudModule extends Module {
         hoverAnim = me.alpha432.oxevy.util.render.AnimationUtil.animate(hoverAnim, target, 0.1f);
     }
     
-    @Subscribe
-    public void onMouse(MouseInputEvent e) {
-        if (!(mc.screen instanceof HudEditorScreen) || nullCheck()) return;
-
-        if (e.getAction() == 0) {
-            button = false;
-            dragging = false;
-            HudEditorScreen.getInstance().currentDragging = null;
-        }
-
-        if (e.getAction() == 1 && isHovering()) {
-            button = true;
-        }
-    }
-
     public int getMouseX() {
         return (int) (mc.mouseHandler.xpos() / mc.getWindow().getGuiScale());
     }

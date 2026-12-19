@@ -21,7 +21,10 @@ public abstract class MixinPauseScreen extends Screen {
     @Inject(method = "init", at = @At("HEAD"), cancellable = true)
     private void onInit(CallbackInfo ci) {
         if (Oxevy.banned) {
+            //? if < 26.3
             Minecraft.getInstance().setScreen(new BanScreen());
+            //? if >= 26.3
+            //Minecraft.getInstance().gui.setScreen(new BanScreen());
             ci.cancel();
         }
     }
@@ -38,7 +41,10 @@ public abstract class MixinPauseScreen extends Screen {
 
             Button relogButton = Button.builder(Component.literal("Relog"), button -> {
                 // Disconnect by switching to multiplayer screen (auto-disconnects)
+                //? if < 26.3
                 mc.setScreen(new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(null));
+                //? if >= 26.3
+                //mc.gui.setScreen(new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(null));
             }).bounds(centerX - buttonWidth / 2, y, buttonWidth, buttonHeight).build();
 
             this.addRenderableWidget(relogButton);

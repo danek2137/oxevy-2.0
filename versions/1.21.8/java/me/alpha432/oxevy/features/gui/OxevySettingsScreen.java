@@ -41,7 +41,6 @@ public class OxevySettingsScreen extends Screen {
     private static final int SIDEBAR_WIDTH = 90;
     private static final int MODULE_WIDTH = 130;
 
-    private static final String HUD_EDITOR_ICON = "⚙";
     private static final String CONFIG_ICON = "💾";
     private static final int ICON_BTN_SIZE = 14;
     private static final int ICON_BTN_PAD = 6;
@@ -89,7 +88,7 @@ public class OxevySettingsScreen extends Screen {
         RenderUtil.rect(context, x, y, x + WIDTH, y + HEIGHT, 0xFF121212);
         RenderUtil.rect(context, x, y, x + WIDTH, y + 2, ClickGuiModule.getInstance().color.getValue().getRGB());
 
-        // Config save button (top-right, left of HUD button)
+        // Config save button (top-right)
         int cfgBtnX = x + WIDTH - 2 * ICON_BTN_PAD - 2 * ICON_BTN_SIZE;
         int cfgBtnY = y + ICON_BTN_PAD;
         boolean cfgBtnHover = mouseX >= cfgBtnX && mouseX <= cfgBtnX + ICON_BTN_SIZE && mouseY >= cfgBtnY && mouseY <= cfgBtnY + ICON_BTN_SIZE;
@@ -98,16 +97,6 @@ public class OxevySettingsScreen extends Screen {
         RenderUtil.rect(context, cfgBtnX, cfgBtnY, cfgBtnX + ICON_BTN_SIZE, cfgBtnY + ICON_BTN_SIZE, 0x33FFFFFF, 1.0f);
         int cfgIconColor = cfgBtnHover ? 0xFFFFFFFF : 0xFFBBBBBB;
         context.drawString(CustomFont.font(), CONFIG_ICON, cfgBtnX + 4, cfgBtnY + 3, cfgIconColor);
-
-        // HUD editor quick button (top-right)
-        int btnX = x + WIDTH - ICON_BTN_PAD - ICON_BTN_SIZE;
-        int btnY = y + ICON_BTN_PAD;
-        boolean btnHover = mouseX >= btnX && mouseX <= btnX + ICON_BTN_SIZE && mouseY >= btnY && mouseY <= btnY + ICON_BTN_SIZE;
-        int btnBg = btnHover ? 0x33FFFFFF : 0x22000000;
-        RenderUtil.rect(context, btnX, btnY, btnX + ICON_BTN_SIZE, btnY + ICON_BTN_SIZE, btnBg);
-        RenderUtil.rect(context, btnX, btnY, btnX + ICON_BTN_SIZE, btnY + ICON_BTN_SIZE, 0x33FFFFFF, 1.0f);
-        int iconColor = btnHover ? 0xFFFFFFFF : 0xFFBBBBBB;
-        context.drawString(CustomFont.font(), HUD_EDITOR_ICON, btnX + 4, btnY + 3, iconColor);
 
         // Sidebar (Categories)
         RenderUtil.rect(context, x, y + 2, x + SIDEBAR_WIDTH, y + HEIGHT, 0xFF181818);
@@ -211,14 +200,6 @@ public class OxevySettingsScreen extends Screen {
         int cfgBtnY = y + ICON_BTN_PAD;
         if (button == 0 && mouseX >= cfgBtnX && mouseX <= cfgBtnX + ICON_BTN_SIZE && mouseY >= cfgBtnY && mouseY <= cfgBtnY + ICON_BTN_SIZE) {
             mc.setScreen(new ConfigsScreen());
-            return true;
-        }
-
-        // HUD editor quick button
-        int btnX = x + WIDTH - ICON_BTN_PAD - ICON_BTN_SIZE;
-        int btnY = y + ICON_BTN_PAD;
-        if (button == 0 && mouseX >= btnX && mouseX <= btnX + ICON_BTN_SIZE && mouseY >= btnY && mouseY <= btnY + ICON_BTN_SIZE) {
-            mc.setScreen(HudEditorScreen.getInstance());
             return true;
         }
 

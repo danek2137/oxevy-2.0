@@ -5,5 +5,29 @@ pluginManagement {
             url = 'https://maven.fabricmc.net/'
         }
         gradlePluginPortal()
+        // Stonecutter and loom-back-compat
+        maven { url = 'https://maven.kikugie.dev/releases' }
+    }
+}
+
+plugins {
+    id 'dev.kikugie.stonecutter' version '0.9.7'
+    id 'dev.kikugie.loom-back-compat' version '0.4.2'
+}
+
+loomx {
+    loomVersion.set(providers.gradleProperty('loom_version').orElse('1.19.4').get())
+    // Keep the working 1.21.11 node on the legacy plugin id.
+    loomRemapPlugin.set('fabric-loom')
+    // Stonecutter 0.9 exposes `stonecutter`, not `sc`, so select the Loom variant explicitly.
+    unobfuscated { project -> project.name == '26.3' }
+}
+
+stonecutter {
+    kotlinController = false
+    centralScript = 'build.gradle'
+    create(getRootProject()) {
+        versions '1.21.11', '1.21.8', '26.3'
+        vcsVersion = '1.21.11'
     }
 }

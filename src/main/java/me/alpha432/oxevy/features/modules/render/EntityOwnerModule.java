@@ -4,8 +4,8 @@ import me.alpha432.oxevy.event.impl.render.Render2DEvent;
 import me.alpha432.oxevy.event.impl.render.Render3DEvent;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.GuiCompat;
 import me.alpha432.oxevy.util.render.NametagUtils;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
@@ -44,7 +44,7 @@ public class EntityOwnerModule extends Module {
     public void onRender2D(Render2DEvent event) {
         if (nullCheck()) return;
 
-        GuiGraphics ctx = event.getContext();
+        var ctx = event.getContext();
 
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof TamableAnimal tamable)) continue;
@@ -63,7 +63,7 @@ public class EntityOwnerModule extends Module {
             if (!NametagUtils.to2D(pos, textScale.getValue())) continue;
 
             NametagUtils.begin(pos, ctx);
-            ctx.drawString(mc.font, ownerName,
+            GuiCompat.text(ctx, mc.font, ownerName,
                 -mc.font.width(ownerName) / 2, 0,
                 nameColor.getValue().getRGB(), shadow.getValue());
             NametagUtils.end(ctx);

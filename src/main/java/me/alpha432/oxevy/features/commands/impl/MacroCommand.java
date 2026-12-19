@@ -9,7 +9,7 @@ import me.alpha432.oxevy.Oxevy;
 import me.alpha432.oxevy.features.commands.Command;
 import me.alpha432.oxevy.features.modules.client.MacroModule;
 import me.alpha432.oxevy.manager.CommandManager;
-import org.lwjgl.glfw.GLFW;
+import me.alpha432.oxevy.util.KeyboardUtil;
 
 public class MacroCommand extends Command {
     public MacroCommand() {
@@ -67,7 +67,7 @@ public class MacroCommand extends Command {
 
         if (macroModule.addMacro(name, type, value, keybind)) {
             Command.sendMessage("{green}Added macro: {white}{}{green} ({}) bound to {}",
-                    name, type.name().toLowerCase(), GLFW.glfwGetKeyName(keybind, 0));
+                    name, type.name().toLowerCase(), KeyboardUtil.getKeyName(keybind));
         } else {
             Command.sendMessage("{red}Macro '{}' already exists", name);
         }
@@ -106,7 +106,7 @@ public class MacroCommand extends Command {
 
         Command.sendMessage("{green}=== Macros ({}) ===", macros.size());
         for (MacroModule.Macro macro : macros) {
-            String keyName = macro.keybind <= 0 ? "None" : GLFW.glfwGetKeyName(macro.keybind, 0);
+            String keyName = macro.keybind <= 0 ? "None" : KeyboardUtil.getKeyName(macro.keybind);
             String status = macro.enabled ? "{green}ON" : "{red}OFF";
             Command.sendMessage("  {white}{}: {}{green} [{}] bound to {}",
                     macro.name, status, macro.type.name(), keyName);
@@ -143,7 +143,7 @@ public class MacroCommand extends Command {
         }
 
         if (macroModule.setMacroKeybind(name, keybind)) {
-            String keyName = keybind <= 0 ? "None" : GLFW.glfwGetKeyName(keybind, 0);
+            String keyName = keybind <= 0 ? "None" : KeyboardUtil.getKeyName(keybind);
             Command.sendMessage("{green}Set keybind for '{}' to {}", name, keyName);
         } else {
             Command.sendMessage("{red}Macro '{}' not found", name);
@@ -159,7 +159,7 @@ public class MacroCommand extends Command {
         Command.sendMessage("{white}.macro toggle <name>");
         Command.sendMessage("{white}.macro bind <name> <keybind>");
         Command.sendMessage("{white}.macro help");
-        Command.sendMessage("{gray}Keybind: Use GLFW key codes (e.g., 290 for F1, 291 for F2)");
+        Command.sendMessage("{gray}Keybind: Use numeric key codes (e.g., 290 for F1, 291 for F2)");
         Command.sendMessage("{gray}Types: COMMAND (executes .cmd), GUI (clickgui/mainmenu/settings), MESSAGE (sends chat)");
         return success();
     }

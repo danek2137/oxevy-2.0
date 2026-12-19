@@ -2,12 +2,13 @@ package me.alpha432.oxevy.features.modules.combat;
 
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.InventoryCompat;
+import me.alpha432.oxevy.util.ScreenUtil;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.inventory.ClickType;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
 public class AutoArmorModule extends Module {
@@ -46,7 +47,7 @@ public class AutoArmorModule extends Module {
     @Override
     public void onDisable() {
         if (closeTicks >= 0 && mc.player != null) {
-            mc.setScreen(null);
+            ScreenUtil.close();
             closeTicks = -1;
         }
     }
@@ -61,7 +62,7 @@ public class AutoArmorModule extends Module {
             return;
         }
         if (closeTicks == 0) {
-            mc.setScreen(null);
+            ScreenUtil.close();
             closeTicks = -1;
         }
 
@@ -77,7 +78,7 @@ public class AutoArmorModule extends Module {
 
         if (currentSlot >= 4) {
             if (didSwap && openInventory.getValue() && closeTicks < 0) {
-                mc.setScreen(new InventoryScreen(mc.player));
+                ScreenUtil.open(new InventoryScreen(mc.player));
                 closeTicks = 2;
             }
             didSwap = false;
@@ -102,19 +103,19 @@ public class AutoArmorModule extends Module {
 
         if (clickDelay == 0) {
             int invSlot = bestSlot < 9 ? bestSlot + 36 : bestSlot;
-            mc.gameMode.handleInventoryMouseClick(containerId, invSlot, 0, ClickType.PICKUP, mc.player);
+            InventoryCompat.click(containerId, invSlot, 0, InventoryCompat.Click.PICKUP, mc.player);
             clickDelay = 1;
         } else if (clickDelay == 1) {
-            mc.gameMode.handleInventoryMouseClick(containerId, armorContainerSlot, 0, ClickType.PICKUP, mc.player);
+            InventoryCompat.click(containerId, armorContainerSlot, 0, InventoryCompat.Click.PICKUP, mc.player);
             clickDelay = 2;
         } else if (clickDelay == 2) {
             if (!mc.player.containerMenu.getCarried().isEmpty()) {
                 int dumpSlot = findEmptySlot();
                 if (dumpSlot >= 0) {
                     int invSlot = dumpSlot < 9 ? dumpSlot + 36 : dumpSlot;
-                    mc.gameMode.handleInventoryMouseClick(containerId, invSlot, 0, ClickType.PICKUP, mc.player);
+                    InventoryCompat.click(containerId, invSlot, 0, InventoryCompat.Click.PICKUP, mc.player);
                 } else {
-                    mc.gameMode.handleInventoryMouseClick(containerId, bestSlot < 9 ? bestSlot + 36 : bestSlot, 0, ClickType.PICKUP, mc.player);
+                    InventoryCompat.click(containerId, bestSlot < 9 ? bestSlot + 36 : bestSlot, 0, InventoryCompat.Click.PICKUP, mc.player);
                 }
             }
             swapping = false;

@@ -1,19 +1,25 @@
 package me.alpha432.oxevy.features.modules.hud;
 
+import com.oxevy.safemod.music.MusicSharedMemory;
+import com.oxevy.safemod.music.NativeMusicLoader;
 import me.alpha432.oxevy.Oxevy;
 import me.alpha432.oxevy.event.impl.input.MouseInputEvent;
 import me.alpha432.oxevy.event.impl.render.Render2DEvent;
 import me.alpha432.oxevy.event.system.Subscribe;
-import me.alpha432.oxevy.features.gui.HudEditorScreen;
 import me.alpha432.oxevy.features.modules.client.ClickGuiModule;
+import me.alpha432.oxevy.features.modules.render.LyricsTextModule;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.GuiCompat;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import com.mojang.blaze3d.platform.NativeImage;
+//? if >= 26.3 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
+//?}
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -50,6 +56,70 @@ public class MusicPlayerHudModule extends HudModule {
 
     // ── live media state (poll thread writes, render thread reads) ──
     private final AtomicReference<String> currentTrack = new AtomicReference<>("");
+
+    // ── OneConfig HUD bridge ──────────────────────────────────────────────
+
+    public String hudTitle() { return currentTrack.get(); }
+
+    public String hudArtist() { return currentArtist.get(); }
+
+    public String hudStatus() { return currentStatus.get(); }
+
+    public float hudProgress() {
+        long len = lengthUs.get();
+        return len > 0L ? Math.max(0f, Math.min(1f, positionUs.get() / (float) len)) : 0f;
+    }
+
+    public String hudTime() {
+        long len = lengthUs.get();
+        long pos = positionUs.get();
+        return bridgeTime(pos / 1_000_000L) + " / " + bridgeTime(len / 1_000_000L);
+    }
+
+    public String hudPositionText() { return bridgeTime(positionUs.get() / 1_000_000L); }
+
+    public String hudLengthText() { return bridgeTime(lengthUs.get() / 1_000_000L); }
+
+    /** ABGR pixel data of the current cover art, or null. Size is hudCoverSize(). */
+    public int[] hudCover() {
+        DynamicTexture tex = this.coverTexture;
+        if (tex == null) return null;
+        NativeImage img = tex.getPixels();
+        return img == null ? null : img.getPixelsABGR();
+    }
+
+    public int hudCoverSize() {
+        DynamicTexture tex = this.coverTexture;
+        if (tex == null) return 0;
+        NativeImage img = tex.getPixels();
+        return img == null ? 0 : img.getWidth();
+    }
+
+    // ── Lyrics API (engine still lives in LyricsTextModule; exposed here) ──
+    private LyricsTextModule lyricsModule() {
+        return Oxevy.moduleManager == null ? null : Oxevy.moduleManager.getModuleByClass(LyricsTextModule.class);
+    }
+
+    public String lyricsTitle() { LyricsTextModule m = lyricsModule(); return m == null ? "" : m.hudTitle(); }
+    public String lyricsArtist() { LyricsTextModule m = lyricsModule(); return m == null ? "" : m.hudArtist(); }
+    public boolean lyricsHasLyrics() { LyricsTextModule m = lyricsModule(); return m != null && m.hudHasLyrics(); }
+    public String lyricsFullLine() { LyricsTextModule m = lyricsModule(); return m == null ? "" : m.hudFullLine(); }
+    public int lyricsCurrentWordIndex() { LyricsTextModule m = lyricsModule(); return m == null ? -1 : m.hudCurrentWordIndex(); }
+    public String lyricsNeighborLine(int offset) { LyricsTextModule m = lyricsModule(); return m == null ? "" : m.hudNeighborLine(offset); }
+    public String lyricsStatus() { LyricsTextModule m = lyricsModule(); return m == null ? "No track" : m.hudStatus(); }
+    public String lyricsPositionText() { LyricsTextModule m = lyricsModule(); return m == null ? "0:00" : m.hudPositionText(); }
+    public String lyricsLengthText() { LyricsTextModule m = lyricsModule(); return m == null ? "0:00" : m.hudLengthText(); }
+    public float lyricsSongProgress() { LyricsTextModule m = lyricsModule(); return m == null ? 0f : m.hudSongProgress(); }
+
+    private static String bridgeTime(long seconds) {
+        return bridgeTimeForHud(seconds);
+    }
+
+    public static String bridgeTimeForHud(long seconds) {
+        if (seconds < 0L) return "0:00";
+        return seconds / 60 + ":" + String.format("%02d", seconds % 60);
+    }
+
     private final AtomicReference<String> currentArtist = new AtomicReference<>("");
     private final AtomicReference<String> currentStatus = new AtomicReference<>("");
     private final AtomicReference<String> lastError = new AtomicReference<>("");
@@ -57,8 +127,12 @@ public class MusicPlayerHudModule extends HudModule {
     private final AtomicLong lengthUs = new AtomicLong(0L);
     private final AtomicReference<String> coverUrl = new AtomicReference<>("");
 
+    /** NanoTime of the last successful position poll; used to interpolate playback position. */
+    private volatile long lastPositionPollNanos;
+
     private Thread pollThread;
     private volatile boolean running;
+    private volatile boolean nativeBridgeLoaded;
     private volatile String[] playerctlCommand;
     private volatile boolean useFlatpakHost;
     private volatile long retryAfterMs;
@@ -67,6 +141,7 @@ public class MusicPlayerHudModule extends HudModule {
     private final AtomicReference<NativeImage> pendingCover = new AtomicReference<>();
     private volatile String lastFetchedCoverUrl = "";
     private Identifier coverLocation;
+    private DynamicTexture coverTexture;
 
     // ── audio source switching (MPRIS players) ────────────────────────
     private volatile String lockedPlayer = null;
@@ -127,6 +202,21 @@ public class MusicPlayerHudModule extends HudModule {
         super("MusicPlayer", "Compact music player with cover, progress and controls", 190, 62);
     }
 
+    @Override
+    public float getWidth() {
+        return super.getWidth();
+    }
+
+    @Override
+    public float getHeight() {
+        return super.getHeight();
+    }
+
+    @Override
+    protected boolean showPanel() {
+        return false;
+    }
+
     // ════════════════════════════════════════════════════════════════════
     // LIFECYCLE
     // ════════════════════════════════════════════════════════════════════
@@ -141,10 +231,18 @@ public class MusicPlayerHudModule extends HudModule {
         playerctlCommand = null;
         useFlatpakHost = false;
         retryAfterMs = 0L;
+        ensurePollerRunning();
+    }
+
+    /** Starts the poller if it is not already alive; used by the island too. */
+    public synchronized boolean ensurePollerRunning() {
+        if (!isEnabled()) return false;
+        if (pollThread != null && pollThread.isAlive()) return false;
         running = true;
         pollThread = new Thread(this::pollLoop, "MusicPlayer-Poller");
         pollThread.setDaemon(true);
         pollThread.start();
+        return true;
     }
 
     @Override
@@ -200,21 +298,32 @@ public class MusicPlayerHudModule extends HudModule {
         }
     }
 
-    /** Snapshot of the track currently reported by the system media player. */
+    /** Snapshot of the track currently reported by the system media player.
+     *  Position is interpolated between polls so karaoke/progress stay in sync. */
     public NowPlaying nowPlaying() {
         String title = currentTrack.get();
         String artist = currentArtist.get();
         String status = currentStatus.get();
         String art = coverUrl.get();
+        boolean playing = status != null && status.equalsIgnoreCase("Playing");
+        long pos = positionUs.get();
+        if (playing && lastPositionPollNanos != 0L) {
+            long elapsedUs = (System.nanoTime() - lastPositionPollNanos) / 1000L;
+            if (elapsedUs > 0L) {
+                pos += elapsedUs;
+                long len = lengthUs.get();
+                if (len > 0L && pos > len) pos = len;
+            }
+        }
         return new NowPlaying(
                 isEnabled(),
                 title != null && !title.isEmpty(),
-                status != null && status.equalsIgnoreCase("Playing"),
+                playing,
                 title == null ? "" : title,
                 artist == null ? "" : artist,
                 status == null ? "" : status,
                 art == null ? "" : art,
-                positionUs.get(),
+                pos,
                 lengthUs.get());
     }
 
@@ -222,6 +331,7 @@ public class MusicPlayerHudModule extends HudModule {
         Oxevy.LOGGER.info("[MusicPlayer] poller started");
         while (running) {
             updateTrack();
+            lastPositionPollNanos = System.nanoTime();
             try {
                 Thread.sleep((long) (pollRate.getValue() * 1000));
             } catch (InterruptedException e) {
@@ -235,6 +345,10 @@ public class MusicPlayerHudModule extends HudModule {
     // ════════════════════════════════════════════════════════════════════
 
     private void updateTrack() {
+        if (updateTrackFromNative()) {
+            refreshCover();
+            return;
+        }
         if (retryAfterMs > System.currentTimeMillis()) return;
         try {
             if (IS_LINUX) {
@@ -264,6 +378,29 @@ public class MusicPlayerHudModule extends HudModule {
             Oxevy.LOGGER.error("[MusicPlayer] poll error", e);
             handlePollException(e);
             clearTrack();
+        }
+    }
+
+    /** Reads the native C++ music bridge when available; falls back to playerctl. */
+    private boolean updateTrackFromNative() {
+        try {
+            nativeBridgeLoaded = NativeMusicLoader.isLoaded();
+            if (!nativeBridgeLoaded) return false;
+            MusicSharedMemory.Snapshot snapshot = MusicSharedMemory.snapshot();
+            if (!snapshot.valid) return false;
+            currentArtist.set(snapshot.artist == null ? "" : snapshot.artist);
+            currentTrack.set(snapshot.title == null ? "" : snapshot.title);
+            currentStatus.set(snapshot.status == null ? "" : snapshot.status);
+            positionUs.set(Math.max(0L, snapshot.positionUs));
+            lengthUs.set(Math.max(0L, snapshot.lengthUs));
+            coverUrl.set(snapshot.artUrl == null ? "" : snapshot.artUrl);
+            lastError.set("");
+            retryAfterMs = 0L;
+            return true;
+        } catch (Throwable t) {
+            nativeBridgeLoaded = false;
+            Oxevy.LOGGER.debug("[MusicPlayer] Native music snapshot unavailable; using Java fallback", t);
+            return false;
         }
     }
 
@@ -497,18 +634,37 @@ public class MusicPlayerHudModule extends HudModule {
     }
 
     private NativeImage fetchCoverImage(String url) throws Exception {
+        byte[] bytes;
         if (url.startsWith("file://")) {
-            try (InputStream is = Files.newInputStream(Path.of(URI.create(url)))) {
-                return NativeImage.read(is);
+            bytes = Files.readAllBytes(Path.of(URI.create(url)));
+        } else {
+            URLConnection conn = new URL(url).openConnection();
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+            conn.setConnectTimeout(4000);
+            conn.setReadTimeout(4000);
+            try (InputStream is = conn.getInputStream()) {
+                bytes = is.readAllBytes();
             }
         }
-        URLConnection conn = new URL(url).openConnection();
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-        conn.setConnectTimeout(4000);
-        conn.setReadTimeout(4000);
-        try (InputStream is = conn.getInputStream()) {
-            return NativeImage.read(is);
+        try {
+            return NativeImage.read(new java.io.ByteArrayInputStream(bytes));
+        } catch (Exception pngFailure) {
+            // shortcut: JPEG/WebP covers decoded via ImageIO (WebP needs a TwelveMonkeys-style
+            // plugin); upgrade if album art still shows the ♪ placeholder.
+            return fromBufferedImage(javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes)));
         }
+    }
+
+    private static NativeImage fromBufferedImage(java.awt.image.BufferedImage image) {
+        if (image == null) return null;
+        NativeImage out = new NativeImage(NativeImage.Format.RGBA, image.getWidth(), image.getHeight(), true);
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                int argb = image.getRGB(x, y);
+                out.setPixelABGR(x, y, (argb & 0xFF) << 16 | (argb & 0xFF00) | (argb >>> 16 & 0xFF) << 8 | (argb >>> 24 & 0xFF) << 24);
+            }
+        }
+        return out;
     }
 
     private void consumeCoverTexture() {
@@ -524,9 +680,11 @@ public class MusicPlayerHudModule extends HudModule {
         texture.upload();
         coverLocation = Identifier.fromNamespaceAndPath("oxevy", "music_cover");
         mc.getTextureManager().register(coverLocation, texture);
+        this.coverTexture = texture;
     }
 
     private void releaseCover() {
+        this.coverTexture = null;
         if (coverLocation != null) {
             try {
                 mc.getTextureManager().release(coverLocation);
@@ -641,7 +799,6 @@ public class MusicPlayerHudModule extends HudModule {
     public void onMusicClick(MouseInputEvent e) {
         if (nullCheck()) return;
         if (!showCard.getValue()) return; // invisible card must not eat clicks
-        if (mc.screen instanceof HudEditorScreen) return;
         if (e.getAction() != 1) return;
 
         int mx = getMouseX();
@@ -667,11 +824,7 @@ public class MusicPlayerHudModule extends HudModule {
     }
 
     private void handleSeekDrag(boolean hasTrack, long lenUs) {
-        if (mc.screen instanceof HudEditorScreen) {
-            seeking = false;
-            return;
-        }
-        boolean leftDown = GLFW.glfwGetMouseButton(mc.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        boolean leftDown = mc.mouseHandler.isLeftPressed();
         int mx = getMouseX();
         int my = getMouseY();
         if (leftDown) {
@@ -710,7 +863,7 @@ public class MusicPlayerHudModule extends HudModule {
 
         float x = getX();
         float y = getY();
-        GuiGraphics ctx = e.getContext();
+        var ctx = e.getContext();
 
         String track = currentTrack.get();
         String artist = currentArtist.get();
@@ -769,7 +922,7 @@ public class MusicPlayerHudModule extends HudModule {
             chipW = mc.font.width(chipText) + 10;
         }
         String shownTitle = truncate(titleText, Math.max(0, textMaxW - chipW - 6));
-        ctx.drawString(mc.font, shownTitle, (int) textStart, (int) titleY, hasTrack ? COLOR_TEXT : COLOR_DIM);
+        GuiCompat.text(ctx, mc.font, shownTitle, (int) textStart, (int) titleY, hasTrack ? COLOR_TEXT : COLOR_DIM);
         if (hasTrack) {
             float dotX = textStart + mc.font.width(shownTitle) + 6;
             int dotColor = isPlaying ? accent() : COLOR_DOT_IDLE;
@@ -779,18 +932,18 @@ public class MusicPlayerHudModule extends HudModule {
             RenderUtil.roundRect(ctx, rightEdge - chipW, titleY - 1, chipW, lineH + 2, 4.0f, COLOR_BTN);
             ClickGuiModule gui = ClickGuiModule.getInstance();
             int chipColor = (gui != null && gui.color.getValue() != null) ? gui.color.getValue().getRGB() : 0xFF00FF00;
-            ctx.drawString(mc.font, chipText, (int) (rightEdge - chipW + 5), (int) (titleY + 1), chipColor);
+            GuiCompat.text(ctx, mc.font, chipText, (int) (rightEdge - chipW + 5), (int) (titleY + 1), chipColor);
         }
 
         // artist / idle hint
         if (hasTrack) {
             if (!artist.isEmpty()) {
-                ctx.drawString(mc.font, truncate(artist, textMaxW), (int) textStart, (int) artistY, COLOR_SUB);
+                GuiCompat.text(ctx, mc.font, truncate(artist, textMaxW), (int) textStart, (int) artistY, COLOR_SUB);
             }
         } else if (error.isEmpty()) {
-            ctx.drawString(mc.font, "No media playing", (int) textStart, (int) artistY, COLOR_DIM);
+            GuiCompat.text(ctx, mc.font, "No media playing", (int) textStart, (int) artistY, COLOR_DIM);
         } else {
-            ctx.drawString(mc.font, truncate(error, textMaxW), (int) textStart, (int) artistY, COLOR_ERROR);
+            GuiCompat.text(ctx, mc.font, truncate(error, textMaxW), (int) textStart, (int) artistY, COLOR_ERROR);
         }
 
         // progress bar + timestamps
@@ -816,8 +969,8 @@ public class MusicPlayerHudModule extends HudModule {
         if (seeking) {
             RenderUtil.roundRect(ctx, barX + barMaxW * frac - 3.0f, bY - 3.0f, 6.0f, PROGRESS_H + 6.0f, 3.0f, COLOR_TEXT);
         }
-        ctx.drawString(mc.font, displayElapsed, (int) textStart, (int) barY, COLOR_FAINT);
-        ctx.drawString(mc.font, total, (int) (rightEdge - totalW), (int) barY, COLOR_FAINT);
+        GuiCompat.text(ctx, mc.font, displayElapsed, (int) textStart, (int) barY, COLOR_FAINT);
+        GuiCompat.text(ctx, mc.font, total, (int) (rightEdge - totalW), (int) barY, COLOR_FAINT);
 
         // transport controls
         drawControls(ctx, x, width, controlsY, isPlaying);
@@ -828,7 +981,11 @@ public class MusicPlayerHudModule extends HudModule {
         lastCardH = height;
     }
 
+    //? if >= 26.3 {
+    /*private void drawControls(GuiGraphicsExtractor ctx, float x, float W, float controlsY, boolean isPlaying) {
+    *///?} else {
     private void drawControls(GuiGraphics ctx, float x, float W, float controlsY, boolean isPlaying) {
+    //?}
         float bw = 16.0f;
         float bh = 14.0f;
         float gap = 8.0f;
@@ -910,23 +1067,43 @@ public class MusicPlayerHudModule extends HudModule {
         {false, true, true, false, true, true, false},
     };
 
+    //? if >= 26.3 {
+    /*private void drawPrevIcon(GuiGraphicsExtractor ctx, float cx, float cy, int color) {
+    *///?} else {
     private void drawPrevIcon(GuiGraphics ctx, float cx, float cy, int color) {
+    //?}
         drawPixelIcon(ctx, cx, cy, ICON_PREV, color);
     }
 
+    //? if >= 26.3 {
+    /*private void drawNextIcon(GuiGraphicsExtractor ctx, float cx, float cy, int color) {
+    *///?} else {
     private void drawNextIcon(GuiGraphics ctx, float cx, float cy, int color) {
+    //?}
         drawPixelIcon(ctx, cx, cy, ICON_NEXT, color);
     }
 
+    //? if >= 26.3 {
+    /*private void drawPlayIcon(GuiGraphicsExtractor ctx, float cx, float cy, int color) {
+    *///?} else {
     private void drawPlayIcon(GuiGraphics ctx, float cx, float cy, int color) {
+    //?}
         drawPixelIcon(ctx, cx, cy, ICON_PLAY, color);
     }
 
+    //? if >= 26.3 {
+    /*private void drawPauseIcon(GuiGraphicsExtractor ctx, float cx, float cy, int color) {
+    *///?} else {
     private void drawPauseIcon(GuiGraphics ctx, float cx, float cy, int color) {
+    //?}
         drawPixelIcon(ctx, cx, cy, ICON_PAUSE, color);
     }
 
+    //? if >= 26.3 {
+    /*private void drawPixelIcon(GuiGraphicsExtractor ctx, float cx, float cy, boolean[][] grid, int color) {
+    *///?} else {
     private void drawPixelIcon(GuiGraphics ctx, float cx, float cy, boolean[][] grid, int color) {
+    //?}
         int cols = grid[0].length * ICON_SCALE;
         int rows = grid.length * ICON_SCALE;
         int ox = Math.round(cx) - cols / 2;

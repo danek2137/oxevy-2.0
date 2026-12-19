@@ -1,7 +1,6 @@
 package me.alpha432.oxevy;
 
 import me.alpha432.oxevy.manager.*;
-import me.alpha432.oxevy.model.CosmeticModelLoader;
 import me.alpha432.oxevy.network.LocalAssetServer;
 import me.alpha432.oxevy.network.OxevyNetworkManager;
 import me.alpha432.oxevy.sound.OxevySounds;
@@ -11,7 +10,9 @@ import me.alpha432.oxevy.util.TextUtil;
 import me.alpha432.oxevy.features.Feature;
 import me.alpha432.oxevy.features.gui.BanScreen;
 import me.alpha432.oxevy.features.modules.Module;
+//? if = 1.21.11 {
 import me.alpha432.oxevy.web.ClickGuiWebBridge;
+//?}
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.client.Minecraft;
@@ -19,6 +20,8 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 public class Oxevy implements ModInitializer, ClientModInitializer {
+    /** Set by SelfDestructModule: hides all client UI and restores vanilla look. */
+    public static volatile boolean selfDestructed = false;
     public static float TIMER = 1f;
 
     public static boolean tempDisabled = false;
@@ -45,6 +48,7 @@ public class Oxevy implements ModInitializer, ClientModInitializer {
     public static FriendManager friendManager;
     public static ModuleManager moduleManager;
     public static ConfigManager configManager;
+    public static ContextConfigManager contextConfigManager;
     public static TargetManager targetManager;
     public static CapeManager capeManager;
     public static OxevyUsersManager oxevyUsersManager;
@@ -85,9 +89,6 @@ public class Oxevy implements ModInitializer, ClientModInitializer {
 
         long startTime = System.nanoTime();
 
-        // Register cosmetic model loader
-        CosmeticModelLoader.register();
-
         OxevySounds.init();
         eventManager.init();
         commandManager.init();
@@ -102,8 +103,10 @@ public class Oxevy implements ModInitializer, ClientModInitializer {
 
         configManager.addConfig(capeManager);
         configManager.load();
+        contextConfigManager = new ContextConfigManager(configManager, moduleManager);
         colorManager.init();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            //? if = 1.21.11 {
             ClickGuiWebBridge.stop();
             Minecraft mc = Minecraft.getInstance();
             if (mc.isSameThread()) {
@@ -111,8 +114,8 @@ public class Oxevy implements ModInitializer, ClientModInitializer {
             } else {
                 mc.execute(me.alpha432.oxevy.features.gui.WebClickGuiScreen::shutdownBrowser);
             }
-            SelfCosmeticsManager.onGameShutdown();
-            CosmeticModelLoader.getInstance().close();
+            //?}
+            if (contextConfigManager != null) contextConfigManager.saveActiveContextBeforeShutdown();
             configManager.save();
         }));
 
@@ -124,17 +127,22 @@ public class Oxevy implements ModInitializer, ClientModInitializer {
                 BuildConfig.NAME, (endTime - startTime) / 1000000.0);
     }
 
+    //? if = 1.21.11 {
     private static void initMcef() {
         try {
             if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("mcef-modern")) {
                 net.dimaskama.mcef.api.MCEFApi.initialize();
-                // Preload WebClickGui browser for instant open
-                Minecraft.getInstance().execute(me.alpha432.oxevy.features.gui.WebClickGuiScreen::ensureBrowserInitialized);
             }
         } catch (Throwable t) {
             LOGGER.warn("Could not start MCEF: {}", t.toString());
         }
     }
+    //?}
+    //? if < 1.21.11 || >= 26.3 {
+    /*private static void initMcef() {
+        // MCEF ships only on 1.21.11.
+    }
+    *///?}
 
     private static void checkHwidBan() {
         String hwid = HWID.get();
@@ -170,9 +178,15 @@ public class Oxevy implements ModInitializer, ClientModInitializer {
                             .filter(Feature::isEnabled)
                             .forEach(m -> m.disable());
                 }
+                //? if >= 26.3 {
+                /*if (mc.gui.screen() == null || !(mc.gui.screen() instanceof BanScreen)) {
+                    mc.gui.setScreen(new BanScreen());
+                }
+                *///?} else {
                 if (mc.screen == null || !(mc.screen instanceof BanScreen)) {
                     mc.setScreen(new BanScreen());
                 }
+                //?}
             });
         } catch (Exception ignored) {
         }

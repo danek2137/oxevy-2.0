@@ -3,12 +3,16 @@ package me.alpha432.oxevy.features.modules.client;
 import me.alpha432.oxevy.event.impl.ClientEvent;
 import me.alpha432.oxevy.event.impl.render.Render2DEvent;
 import me.alpha432.oxevy.event.system.Subscribe;
-import me.alpha432.oxevy.features.gui.HudEditorScreen;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.modules.hud.HudModule;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.GuiCompat;
 import net.minecraft.ChatFormatting;
+//? if >= 26.3 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
+//?}
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -89,41 +93,35 @@ public class NotificationsModule extends HudModule {
         long now = System.currentTimeMillis();
         pruneExpired(now);
 
-        GuiGraphics ctx = e.getContext();
+        var ctx = e.getContext();
         float baseX = getX();
         float baseY = getY();
-        boolean showPreview = NOTIFICATIONS.isEmpty() && mc.screen instanceof HudEditorScreen;
 
         int rendered = 0;
-        if (showPreview) {
-            renderToast(ctx, baseX, baseY,
-                    Component.literal("Module enabled").withStyle(ChatFormatting.YELLOW),
-                    Component.literal("Notifications").withStyle(ChatFormatting.GREEN),
-                    new ItemStack(Items.BELL),
-                    1.0f);
-            rendered = 1;
-        } else {
-            Iterator<NotificationEntry> iterator = NOTIFICATIONS.descendingIterator();
-            while (iterator.hasNext()) {
-                NotificationEntry entry = iterator.next();
-                float drawY = baseY + rendered * (TOAST_HEIGHT + TOAST_SPACING);
-                float drawX = baseX + animationOffset(now, entry);
-                renderToast(ctx, drawX, drawY, entry.title, entry.description, entry.icon, 1.0f);
-                rendered++;
-            }
+        Iterator<NotificationEntry> iterator = NOTIFICATIONS.descendingIterator();
+        while (iterator.hasNext()) {
+            NotificationEntry entry = iterator.next();
+            float drawY = baseY + rendered * (TOAST_HEIGHT + TOAST_SPACING);
+            float drawX = baseX + animationOffset(now, entry);
+            renderToast(ctx, drawX, drawY, entry.title, entry.description, entry.icon, 1.0f);
+            rendered++;
         }
 
         setWidth(TOAST_WIDTH);
         setHeight(rendered <= 0 ? TOAST_HEIGHT : rendered * TOAST_HEIGHT + Math.max(0, rendered - 1) * TOAST_SPACING);
     }
 
+    //? if >= 26.3 {
+    /*private void renderToast(GuiGraphicsExtractor ctx, float x, float y, Component title, Component description, ItemStack icon, float alpha) {
+    *///?} else {
     private void renderToast(GuiGraphics ctx, float x, float y, Component title, Component description, ItemStack icon, float alpha) {
+    //?}
         int ix = Math.round(x);
         int iy = Math.round(y);
         ctx.blit(RenderPipelines.GUI_TEXTURED, ADVANCEMENT_TOAST, ix, iy, 0.0f, 0.0f, TOAST_WIDTH, TOAST_HEIGHT, TOAST_WIDTH, TOAST_HEIGHT);
-        ctx.renderItem(icon, ix + 8, iy + 8);
-        ctx.drawString(mc.font, title, ix + 30, iy + 7, applyAlpha(0xFFFFFFFF, alpha), false);
-        ctx.drawString(mc.font, description, ix + 30, iy + 18, applyAlpha(0xFFFFFFFF, alpha), false);
+        GuiCompat.item(ctx, icon, ix + 8, iy + 8);
+        GuiCompat.text(ctx, mc.font, title, ix + 30, iy + 7, applyAlpha(0xFFFFFFFF, alpha), false);
+        GuiCompat.text(ctx, mc.font, description, ix + 30, iy + 18, applyAlpha(0xFFFFFFFF, alpha), false);
     }
 
     private static float animationOffset(long now, NotificationEntry entry) {
@@ -173,6 +171,9 @@ public class NotificationsModule extends HudModule {
     }
 
     private static ItemStack iconFor(Module module) {
+        //? if >= 26.3 {
+        /*return ItemStack.EMPTY;
+        *///?} else {
         return switch (module.getCategory()) {
             case COMBAT -> new ItemStack(Items.DIAMOND_SWORD);
             case MOVEMENT -> new ItemStack(Items.FEATHER);
@@ -181,7 +182,9 @@ public class NotificationsModule extends HudModule {
             case CLIENT -> new ItemStack(Items.REDSTONE);
             case HUD -> new ItemStack(Items.ITEM_FRAME);
             case MISC -> new ItemStack(Items.CLOCK);
+            case BARITONE -> new ItemStack(Items.COMPASS);
         };
+        //?}
     }
 
     private record NotificationEntry(Component title, Component description, ItemStack icon, long createdAt, long durationMs) {

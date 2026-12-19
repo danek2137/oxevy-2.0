@@ -1,25 +1,20 @@
 package me.alpha432.oxevy.features.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
 import me.alpha432.oxevy.features.modules.client.ClickGuiModule;
 import me.alpha432.oxevy.web.ClickGuiWebBridge;
 import net.dimaskama.mcef.api.MCEFApi;
 import net.dimaskama.mcef.api.MCEFBrowser;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.BlitRenderState;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
-import org.joml.Matrix3x2f;
-import org.lwjgl.glfw.GLFW;
 
 public class WebCosmeticsScreen extends Screen {
     private static MCEFBrowser sharedBrowser = null;
@@ -74,7 +69,7 @@ public class WebCosmeticsScreen extends Screen {
 
     @Override
     public void onClose() {
-        if (minecraft != null) minecraft.setScreen(parent);
+        if (minecraft != null) GuiPortCompat.setScreen(minecraft, parent);
     }
 
     @Override
@@ -83,6 +78,9 @@ public class WebCosmeticsScreen extends Screen {
         needsResize = true;
     }
 
+    //? if >= 26.3
+    //private void ensureResize(GuiGraphicsExtractor graphics) {
+    //? if < 26.3
     private void ensureResize(GuiGraphics graphics) {
         if (sharedBrowser == null) return;
         if (width <= 0 || height <= 0) return;
@@ -150,7 +148,7 @@ public class WebCosmeticsScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (sharedBrowser != null) sharedBrowser.onKeyPressed(event);
-        if (event.key() == GLFW.GLFW_KEY_F12 && sharedBrowser != null) {
+        if (event.key() == GuiPortCompat.KEY_F12 && sharedBrowser != null) {
             try {
                 var browserField = sharedBrowser.getClass().getDeclaredField("browser");
                 browserField.setAccessible(true);
@@ -162,7 +160,7 @@ public class WebCosmeticsScreen extends Screen {
             } catch (Throwable ignored) {}
             return true;
         }
-        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (event.key() == GuiPortCompat.KEY_ESCAPE) {
             onClose();
             return true;
         }
@@ -182,10 +180,13 @@ public class WebCosmeticsScreen extends Screen {
     }
 
     @Override
+    //? if >= 26.3
+    //public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    //? if < 26.3
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (sharedBrowser == null) {
             graphics.fill(0, 0, width, height, 0x80000000);
-            graphics.drawCenteredString(font, "Loading cosmetics...", width / 2, height / 2, 0xFFFFFFFF);
+            GuiPortCompat.centeredText(graphics, font, "Loading cosmetics...", width / 2, height / 2, 0xFFFFFFFF);
             // Do not call super.render to avoid blur
             return;
         }
@@ -193,24 +194,18 @@ public class WebCosmeticsScreen extends Screen {
         var view = sharedBrowser.getTextureView();
         if (view == null) {
             graphics.fill(0, 0, width, height, 0x80000000);
-            graphics.drawCenteredString(font, "Loading...", width / 2, height / 2, 0xFFFFFFFF);
+            GuiPortCompat.centeredText(graphics, font, "Loading...", width / 2, height / 2, 0xFFFFFFFF);
             return;
         }
         try {
-            net.minecraft.client.gui.render.TextureSetup setup = net.minecraft.client.gui.render.TextureSetup.singleTexture(view, com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR));
-            graphics.guiRenderState.submitGuiElement(new net.minecraft.client.gui.render.state.BlitRenderState(
-                    RenderPipelines.GUI_TEXTURED,
-                    setup,
-                    new org.joml.Matrix3x2f(graphics.pose()),
-                    0, 0, width, height,
-                    0.0F, 1.0F, 0.0F, 1.0F,
-                    net.minecraft.util.ARGB.colorFromFloat(1.0f, 1.0f, 1.0f, 1.0f),
-                    new ScreenRectangle(0, 0, width, height)
-            ));
+            GuiPortCompat.blit(graphics, view, 0, 0, width, height, ARGB.colorFromFloat(1.0f, 1.0f, 1.0f, 1.0f));
         } catch (Exception ignored) {}
     }
 
     @Override
+    //? if >= 26.3
+    //public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    //? if < 26.3
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(0, 0, width, height, 0x80000000);
     }

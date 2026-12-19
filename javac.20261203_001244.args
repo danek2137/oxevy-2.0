@@ -1,0 +1,16 @@
+@/tmp/opencode/cp263.arg
+-proc:none
+-nowarn
+-sourcepath
+versions/26.3/build/generated/version-src/java
+-d
+/tmp/opencode/javac263-out
+/tmp/opencode/check263b/client/MacroModule.java
+/tmp/opencode/check263b/hud/DynamicIslandHudModule.java
+/tmp/opencode/check263b/hud/MusicPlayerHudModule.java
+/tmp/opencode/check263b/misc/MCFModule.java
+/tmp/opencode/check263b/movement/Flight.java
+/tmp/opencode/check263b/movement/FreeCam.java
+/tmp/opencode/check263b/movement/HighJumpModule.java
+/tmp/opencode/check263b/render/CameraTweaksModule.java
+/tmp/opencode/check263b/render/FreeLookModule.java

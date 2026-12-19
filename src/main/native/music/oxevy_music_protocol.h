@@ -15,7 +15,9 @@
  * Windows named shared memory name:        oxevy-music (Global\ prefix on wow64 arch mismatch)
  *
  * Numeric fields are stored in NATIVE (little-endian) byte order; the Java
- * reader (MusicSharedMemory) sets ByteOrder.LITTLE_ENDIAN accordingly.
+ * reader (MusicSharedMemory) sets ByteOrder.LITTLE_ENDIAN accordingly. The
+ * sequence is an even/odd seqlock: odd while the writer is updating, even
+ * after the full snapshot is committed.
  */
 
 #ifndef OXEVY_MUSIC_PROTOCOL_H
@@ -27,7 +29,7 @@
 extern "C" {
 #endif
 
-#define OXEVY_MUSIC_SHM_NAME  "oxevy-music"
+#define OXEVY_MUSIC_SHM_NAME  "/oxevy-music"
 
 #define OXEVY_MUSIC_MAGIC     0x4556584Fu  /* 'OXEV' little-endian + 0 ('O','X','E','V') */
 #define OXEVY_MUSIC_VERSION   1

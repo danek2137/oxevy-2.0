@@ -159,10 +159,18 @@ public class TunnelESPModule extends Module {
             int added = 0;
 
             for (LevelChunk chunk : getLoadedChunks()) {
+                //? if >= 26.3 {
+                /*long key = ChunkPos.pack(chunk.getPos().x(), chunk.getPos().z());
+                *///?} else {
                 long key = ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z);
+                //?}
                 if (chunks.containsKey(key)) chunks.get(key).marked = true;
                 else if (added < 48) {
+                    //? if >= 26.3 {
+                    /*TChunk tChunk = new TChunk(chunk.getPos().x(), chunk.getPos().z());
+                    *///?} else {
                     TChunk tChunk = new TChunk(chunk.getPos().x, chunk.getPos().z);
+                    //?}
                     chunks.put(tChunk.getKey(), tChunk);
                     final LevelChunk fChunk = chunk;
                     executor.execute(() -> searchChunk(fChunk, tChunk));
@@ -178,8 +186,13 @@ public class TunnelESPModule extends Module {
         List<LevelChunk> list = new ArrayList<>();
         int viewDist = mc.options.getEffectiveRenderDistance();
         ChunkPos center = mc.player.chunkPosition();
+        //? if >= 26.3 {
+        /*for (int x = center.x() - viewDist; x <= center.x() + viewDist; x++) {
+            for (int z = center.z() - viewDist; z <= center.z() + viewDist; z++) {
+        *///?} else {
         for (int x = center.x - viewDist; x <= center.x + viewDist; x++) {
             for (int z = center.z - viewDist; z <= center.z + viewDist; z++) {
+        //?}
                 LevelChunk chunk = (LevelChunk) mc.level.getChunk(x, z, ChunkStatus.FULL, false);
                 if (chunk != null) list.add(chunk);
             }
@@ -190,6 +203,21 @@ public class TunnelESPModule extends Module {
     private boolean chunkContains(TChunk chunk, int x, int y, int z) {
         int key;
 
+        //? if >= 26.3 {
+        /*if (x == -1) {
+            chunk = chunks.get(ChunkPos.pack(chunk.x - 1, chunk.z));
+            key = pack(15, y, z);
+        } else if (x == 16) {
+            chunk = chunks.get(ChunkPos.pack(chunk.x + 1, chunk.z));
+            key = pack(0, y, z);
+        } else if (z == -1) {
+            chunk = chunks.get(ChunkPos.pack(chunk.x, chunk.z - 1));
+            key = pack(x, y, 15);
+        } else if (z == 16) {
+            chunk = chunks.get(ChunkPos.pack(chunk.x, chunk.z + 1));
+            key = pack(x, y, 0);
+        } else key = pack(x, y, z);
+        *///?} else {
         if (x == -1) {
             chunk = chunks.get(ChunkPos.asLong(chunk.x - 1, chunk.z));
             key = pack(15, y, z);
@@ -203,6 +231,7 @@ public class TunnelESPModule extends Module {
             chunk = chunks.get(ChunkPos.asLong(chunk.x, chunk.z + 1));
             key = pack(x, y, 0);
         } else key = pack(x, y, z);
+        //?}
 
         return chunk != null && chunk.positions != null && chunk.positions.contains(key);
     }
@@ -252,7 +281,11 @@ public class TunnelESPModule extends Module {
         }
 
         public long getKey() {
+            //? if >= 26.3 {
+            /*return ChunkPos.pack(x, z);
+            *///?} else {
             return ChunkPos.asLong(x, z);
+            //?}
         }
     }
 
@@ -270,7 +303,11 @@ public class TunnelESPModule extends Module {
             int cx = x >> 4;
             int cz = z >> 4;
             LevelChunk chunk;
+            //? if >= 26.3 {
+            /*if (lastChunk != null && lastChunk.getPos().x() == cx && lastChunk.getPos().z() == cz) chunk = lastChunk;
+            *///?} else {
             if (lastChunk != null && lastChunk.getPos().x == cx && lastChunk.getPos().z == cz) chunk = lastChunk;
+            //?}
             else chunk = (LevelChunk) world.getChunk(cx, cz, ChunkStatus.FULL, false);
 
             if (chunk == null) return Blocks.AIR.defaultBlockState();

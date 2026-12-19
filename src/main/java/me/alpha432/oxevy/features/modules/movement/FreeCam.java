@@ -3,11 +3,12 @@ package me.alpha432.oxevy.features.modules.movement;
 import me.alpha432.oxevy.features.commands.Command;
 import me.alpha432.oxevy.features.modules.Module;
 import me.alpha432.oxevy.features.settings.Setting;
+import me.alpha432.oxevy.util.ScreenUtil;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class FreeCam extends Module {
 
@@ -35,6 +36,12 @@ public class FreeCam extends Module {
         super("FreeCam", "Client-side free camera that detaches from your body", Category.MOVEMENT);
     }
 
+    //? if >= 26.3 {
+    /*private static boolean keyDown(int key) { return InputConstants.isKeyDown(key); }
+    *///?} else {
+    private static boolean keyDown(int key) { return InputConstants.isKeyDown(mc.getWindow(), key); }
+    //?}
+
     @Override
     public void onEnable() {
         if (nullCheck()) return;
@@ -57,16 +64,20 @@ public class FreeCam extends Module {
 
         unpress();
 
+        //? if < 26.3 {
         if (reloadChunks.getValue()) mc.levelRenderer.allChanged();
+        //?}
     }
 
     @Override
     public void onDisable() {
         if (nullCheck()) return;
 
+        //? if < 26.3 {
         if (reloadChunks.getValue()) {
             mc.execute(mc.levelRenderer::allChanged);
         }
+        //?}
 
         mc.player.setNoGravity(false);
         if (prevPerspective != null) {
@@ -113,15 +124,14 @@ public class FreeCam extends Module {
 
         if (mc.options.getCameraType() != null && !mc.options.getCameraType().isFirstPerson()) mc.options.setCameraType(CameraType.FIRST_PERSON);
 
-        long handle = mc.getWindow().handle();
-        forward = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_W) == GLFW.GLFW_PRESS;
-        backward = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_S) == GLFW.GLFW_PRESS;
-        left = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_A) == GLFW.GLFW_PRESS;
-        right = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_D) == GLFW.GLFW_PRESS;
-        up = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_SPACE) == GLFW.GLFW_PRESS;
-        down = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS;
+        forward = keyDown(InputConstants.KEY_W);
+        backward = keyDown(InputConstants.KEY_S);
+        left = keyDown(InputConstants.KEY_A);
+        right = keyDown(InputConstants.KEY_D);
+        up = keyDown(InputConstants.KEY_SPACE);
+        down = keyDown(InputConstants.KEY_LSHIFT);
 
-        if (mc.screen != null && !forward && !backward && !right && !left && !up && !down) {
+        if (ScreenUtil.isOpen() && !forward && !backward && !right && !left && !up && !down) {
             prevPos = pos;
             return;
         }
@@ -131,7 +141,7 @@ public class FreeCam extends Module {
         double velX = 0, velY = 0, velZ = 0;
 
         double s = 0.5;
-        if (GLFW.glfwGetKey(mc.getWindow().handle(), GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS) s = 1.0;
+        if (keyDown(InputConstants.KEY_LCONTROL)) s = 1.0;
 
         boolean hasForward = false;
         if (forward) {
@@ -214,13 +224,12 @@ public class FreeCam extends Module {
     }
 
     private void unpress() {
-        long handle = mc.getWindow().handle();
-        forward = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_W) == GLFW.GLFW_PRESS;
-        backward = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_S) == GLFW.GLFW_PRESS;
-        left = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_A) == GLFW.GLFW_PRESS;
-        right = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_D) == GLFW.GLFW_PRESS;
-        up = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_SPACE) == GLFW.GLFW_PRESS;
-        down = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS;
+        forward = keyDown(InputConstants.KEY_W);
+        backward = keyDown(InputConstants.KEY_S);
+        left = keyDown(InputConstants.KEY_A);
+        right = keyDown(InputConstants.KEY_D);
+        up = keyDown(InputConstants.KEY_SPACE);
+        down = keyDown(InputConstants.KEY_LSHIFT);
 
         mc.options.keyUp.setDown(false);
         mc.options.keyDown.setDown(false);

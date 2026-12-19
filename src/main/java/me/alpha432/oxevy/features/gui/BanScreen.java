@@ -5,12 +5,14 @@ import me.alpha432.oxevy.features.modules.client.ClickGuiModule;
 import me.alpha432.oxevy.util.HWID;
 import me.alpha432.oxevy.util.render.RenderUtil;
 import net.minecraft.client.Minecraft;
+//? if >= 26.3
+//import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if < 26.3
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.awt.Color;
 
@@ -45,6 +47,9 @@ public class BanScreen extends Screen {
     }
 
     @Override
+    //? if >= 26.3
+    //public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    //? if < 26.3
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, width, height, new Color(0, 0, 0, 175).getRGB());
 
@@ -56,19 +61,19 @@ public class BanScreen extends Screen {
         RenderUtil.rect(context, x, y, x + DIALOG_W, y + 3, accent);
 
         String title = "[!] YOU HAVE BEEN BANNED BY ADMINISTRATOR [!]";
-        context.drawString(font, title, x + (DIALOG_W - font.width(title)) / 2, y + 20, 0xFFFF4444, true);
+        GuiPortCompat.text(context, font, title, x + (DIALOG_W - font.width(title)) / 2, y + 20, 0xFFFF4444, true);
 
         RenderUtil.rect(context, x + 20, y + 36, x + DIALOG_W - 20, y + 37, 0x1EFFFFFF);
 
         String line1 = "Your Hardware ID (HWID) has been flagged.";
         String line2 = "Access from this device has been revoked.";
-        context.drawString(font, line1, x + (DIALOG_W - font.width(line1)) / 2, y + 56, 0xFFCCCCCC, false);
-        context.drawString(font, line2, x + (DIALOG_W - font.width(line2)) / 2, y + 72, 0xFFCCCCCC, false);
+        GuiPortCompat.text(context, font, line1, x + (DIALOG_W - font.width(line1)) / 2, y + 56, 0xFFCCCCCC, false);
+        GuiPortCompat.text(context, font, line2, x + (DIALOG_W - font.width(line2)) / 2, y + 72, 0xFFCCCCCC, false);
 
         RenderUtil.rect(context, x + 20, y + 88, x + DIALOG_W - 20, y + 89, 0x1EFFFFFF);
 
         String what = "What is an HWID?";
-        context.drawString(font, what, x + (DIALOG_W - font.width(what)) / 2, y + 104, 0xFFFFFFFF, false);
+        GuiPortCompat.text(context, font, what, x + (DIALOG_W - font.width(what)) / 2, y + 104, 0xFFFFFFFF, false);
 
         String[] hwidInfo = {
             "An HWID (Hardware ID) is a unique fingerprint of",
@@ -79,7 +84,7 @@ public class BanScreen extends Screen {
         };
         int infoY = y + 122;
         for (String line : hwidInfo) {
-            context.drawString(font, line, x + (DIALOG_W - font.width(line)) / 2, infoY, 0xFF94A3B8, false);
+            GuiPortCompat.text(context, font, line, x + (DIALOG_W - font.width(line)) / 2, infoY, 0xFF94A3B8, false);
             infoY += 14;
         }
 
@@ -98,7 +103,7 @@ public class BanScreen extends Screen {
         RenderUtil.roundRect(context, reloadX, btnY + 2, reloadIndicatorW, BTN_H - 4, 1f, 0xAAFFFFFF);
         String reloadText = checking ? "CHECKING..." : "RELOAD";
         int reloadTextColor = reloadDisabled ? 0xFF777777 : (reloadHovered ? 0xFFFFFFFF : 0xFFCCCCCC);
-        context.drawString(font, reloadText, reloadX + (BTN_W - font.width(reloadText)) / 2, btnY + (BTN_H - 8) / 2, reloadTextColor, false);
+        GuiPortCompat.text(context, font, reloadText, reloadX + (BTN_W - font.width(reloadText)) / 2, btnY + (BTN_H - 8) / 2, reloadTextColor, false);
 
         int exitX = exitBtnX(x);
         boolean exitHovered = mouseX >= exitX && mouseX <= exitX + BTN_W && mouseY >= btnY && mouseY <= btnY + BTN_H;
@@ -112,14 +117,17 @@ public class BanScreen extends Screen {
         RenderUtil.roundRect(context, exitX, btnY + 2, exitIndicatorW, BTN_H - 4, 1f, 0xAAFF4444);
         String exitText = "EXIT GAME";
         int exitTextColor = exitHovered ? 0xFFFFFFFF : 0xFFCCCCCC;
-        context.drawString(font, exitText, exitX + (BTN_W - font.width(exitText)) / 2, btnY + (BTN_H - 8) / 2, exitTextColor, false);
+        GuiPortCompat.text(context, font, exitText, exitX + (BTN_W - font.width(exitText)) / 2, btnY + (BTN_H - 8) / 2, exitTextColor, false);
 
         if (status != null && !status.isEmpty()) {
             int statusColor = status.startsWith("Banned") || status.startsWith("Still") ? 0xFFFF6666 : 0xFF66FF88;
-            context.drawString(font, status, x + (DIALOG_W - font.width(status)) / 2, btnY - 14, statusColor, false);
+            GuiPortCompat.text(context, font, status, x + (DIALOG_W - font.width(status)) / 2, btnY - 14, statusColor, false);
         }
 
-        super.render(context, mouseX, mouseY, delta);
+    //? if >= 26.3
+    //super.extractRenderState(context, mouseX, mouseY, delta);
+    //? if < 26.3
+    super.render(context, mouseX, mouseY, delta);
     }
 
     @Override
@@ -162,9 +170,9 @@ public class BanScreen extends Screen {
                 } else {
                     Oxevy.unban();
                     if (mc.level == null) {
-                        mc.setScreen(new OxevyMainMenu());
+                        GuiPortCompat.setScreen(mc, new OxevyMainMenu());
                     } else {
-                        mc.setScreen(null);
+                        GuiPortCompat.setScreen(mc, null);
                     }
                 }
             });
@@ -173,7 +181,7 @@ public class BanScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent input) {
-        if (input.key() == GLFW.GLFW_KEY_1 || input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+        if (input.key() == GuiPortCompat.KEY_1 || input.key() == GuiPortCompat.KEY_ENTER || input.key() == GuiPortCompat.KEY_KP_ENTER) {
             minecraft.stop();
             return true;
         }

@@ -243,6 +243,15 @@ void updatePresence(const std::string& details, const std::string& state,
     sendFrame(payload, 1);
 }
 
+void updatePresenceJson(const std::string& activityJson) {
+    if (!g_running) return;
+    std::string payload =
+        "{\"cmd\":\"SET_ACTIVITY\",\"nonce\":\"" + randomNonce() +
+        "\",\"args\":{\"pid\":" + std::to_string(processId()) +
+        ",\"activity\":" + activityJson + "}}";
+    sendFrame(payload, 1);
+}
+
 void closeFd() {
     if (g_fd != INVALID_HANDLE_VALUE) {
         CloseHandle(g_fd);
@@ -299,6 +308,12 @@ Java_com_oxevy_safemod_discord_NativeDiscordRpc_updatePresence(
     updatePresence(jstr(env, details), jstr(env, state), jstr(env, largeImage),
                    jstr(env, smallImage), static_cast<long long>(startTimestamp),
                    static_cast<long long>(endTimestamp));
+}
+
+JNIEXPORT void JNICALL
+Java_com_oxevy_safemod_discord_NativeDiscordRpc_updatePresenceJson(
+    JNIEnv* env, jclass, jstring activityJson) {
+    updatePresenceJson(jstr(env, activityJson));
 }
 
 JNIEXPORT jboolean JNICALL

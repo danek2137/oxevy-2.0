@@ -1,0 +1,115 @@
+package com.oxevy.bundle.client.gui.pausescreen
+
+import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.ServerList
+import org.polyfrost.oneconfig.api.platform.v1.Platform
+import com.oxevy.bundle.client.OxevyBundleRecentServers
+import com.oxevy.bundle.client.gui.lobbysocial.SocialHosting
+import com.oxevy.bundle.client.network.p2p.P2PSessionManager
+import com.oxevy.bundle.client.utils.ClientPlatform
+
+//? if = 1.8.9 {
+/*import net.minecraft.client.resource.language.I18n as Lang
+*///?}
+
+internal class PausePlace(val eyebrow: String, val title: String, val detail: String)
+
+internal class PauseState(val paused: Boolean, val label: String, val detail: String?)
+
+internal object PauseWorld {
+    private const val SEPARATOR = " · "
+
+    private val singleplayer: Boolean get() = SocialHosting.singleplayer
+
+    private val hosted: Boolean get() = P2PSessionManager.currentSessionId != null
+
+    fun state(): PauseState = when {
+        PausePlatform.gamePaused() || (singleplayer && !SocialHosting.lanOpen && !hosted && ClientPlatform.currentScreen() is OxevyBundlePauseScreen) -> PauseState(true, "Game paused", null)
+        singleplayer && hosted -> PauseState(false, "Not paused", "Hosting for friends")
+        singleplayer && SocialHosting.lanOpen -> PauseState(false, "Not paused", "Open to LAN")
+        singleplayer -> PauseState(false, "Not paused", null)
+        else -> PauseState(false, "Not paused", "Multiplayer")
+    }
+
+    private fun gameMode(): String = runCatching {
+        val mc = Minecraft.getInstance()
+        //? if > 1.8.9 {
+        mc.gameMode?.playerMode?.shortDisplayName?.let(Platform.i18n()::getUnformattedText)
+        //?} else {
+        /*mc.interactionManager?.gameMode?.toString()?.lowercase()?.replaceFirstChar { it.uppercase() }
+        *///?}
+    }.getOrNull().orEmpty()
+
+    private fun difficulty(): String = runCatching {
+        val mc = Minecraft.getInstance()
+        //? if > 1.8.9 {
+        mc.level?.difficulty?.displayName?.let(Platform.i18n()::getUnformattedText)
+        //?} else {
+        /*mc.world?.difficulty?.getKey()?.let { Platform.i18n().getUnformattedText(Lang.translate(it)) }
+        *///?}
+    }.getOrNull().orEmpty()
+
+    private fun serverDetail(): String {
+        val mc = Minecraft.getInstance()
+        //? if > 1.8.9 {
+        val connection = mc.connection ?: return ""
+        val online = connection.onlinePlayers.size
+        val ping = connection.getPlayerInfo(ClientPlatform.localPlayerUuid())?.latency ?: 0
+        //?} else {
+        /*val connection = mc.getNetworkHandler() ?: return ""
+        val online = connection.getOnlinePlayers().size
+        val ping = connection.getOnlinePlayer(ClientPlatform.localPlayerUuid())?.getPing() ?: 0
+        *///?}
+        val people = if (online == 1) "1 online" else "$online online"
+        return if (ping > 0) people + SEPARATOR + "$ping ms" else people
+    }
+
+    private const val GENERIC_SERVER = "Multiplayer server"
+
+    private var lookupKey: String? = null
+    private var lookupName: String? = null
+
+    private fun serverName(): String {
+        val mc = Minecraft.getInstance()
+        //? if > 1.8.9 {
+        val server = mc.currentServer ?: return GENERIC_SERVER
+        if (server.isLan || server.isRealm) return server.name?.takeIf { it.isNotBlank() } ?: GENERIC_SERVER
+        //?} else {
+        /*val server = mc.getCurrentServerEntry() ?: return GENERIC_SERVER
+        if (server.isLocal) return server.name?.takeIf { it.isNotBlank() } ?: GENERIC_SERVER
+        *///?}
+        val ip = server.ip?.trim().orEmpty()
+        val name = server.name?.trim().orEmpty()
+        val hide = mc.options.hideServerAddress
+        val saved = savedName(ip, name)
+        if (saved != null && !OxevyBundleRecentServers.isRawIp(saved) && !(hide && saved.equals(ip, ignoreCase = true))) return saved
+        if (!OxevyBundleRecentServers.isDefaultName(name) && !OxevyBundleRecentServers.isRawIp(name) && !name.equals(ip, ignoreCase = true)) return name
+        return GENERIC_SERVER
+    }
+
+    private fun savedName(ip: String, current: String): String? {
+        if (ip.isEmpty()) return null
+        val key = "$ip\n$current"
+        if (key == lookupKey) return lookupName
+        lookupKey = key
+        lookupName = runCatching {
+            val list = ServerList(Minecraft.getInstance())
+            list.load()
+            val matches = (0 until list.size()).map { list.get(it) }
+                .filter { it.ip.trim().equals(ip, ignoreCase = true) && !OxevyBundleRecentServers.isDefaultName(it.name) }
+            (matches.firstOrNull { it.name.trim() == current } ?: matches.firstOrNull())?.name?.trim()
+        }.getOrNull()
+        return lookupName
+    }
+
+    fun place(): PausePlace {
+        if (!singleplayer) return PausePlace("MULTIPLAYER", PauseText.plain(serverName()).ifBlank { GENERIC_SERVER }, serverDetail())
+        val name = SocialHosting.worldName?.let(PauseText::plain)?.takeIf { it.isNotBlank() } ?: "World"
+        val detail = listOf(gameMode(), difficulty()).map(PauseText::plain).filter { it.isNotBlank() }.joinToString(SEPARATOR)
+        return when {
+            hosted -> PausePlace("HOSTED WORLD", name, serverDetail())
+            SocialHosting.lanOpen -> PausePlace("OPEN TO LAN", name, detail)
+            else -> PausePlace("SINGLEPLAYER", name, detail)
+        }
+    }
+}

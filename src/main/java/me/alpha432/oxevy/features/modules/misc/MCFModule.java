@@ -5,7 +5,6 @@ import me.alpha432.oxevy.features.commands.Command;
 import me.alpha432.oxevy.features.modules.Module;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import org.lwjgl.glfw.GLFW;
 
 public class MCFModule extends Module {
     private boolean pressed;
@@ -16,7 +15,7 @@ public class MCFModule extends Module {
 
     @Override
     public void onTick() {
-        if (GLFW.glfwGetMouseButton(mc.getWindow().handle(), 2) == 1) {
+        if (mc.mouseHandler.isMiddlePressed()) {
             if (!pressed) click();
             pressed = true;
         } else {

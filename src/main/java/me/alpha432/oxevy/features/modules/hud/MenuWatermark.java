@@ -2,7 +2,10 @@ package me.alpha432.oxevy.features.modules.hud;
 
 import me.alpha432.oxevy.event.impl.render.Render2DEvent;
 import me.alpha432.oxevy.features.modules.Module;
+import me.alpha432.oxevy.util.ScreenUtil;
+//? if < 26.3 {
 import net.minecraft.client.gui.GuiGraphics;
+//?}
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
@@ -16,9 +19,9 @@ public class MenuWatermark extends Module {
 
     @Override
     public void onRender2D(Render2DEvent event) {
-        if (!(mc.screen instanceof TitleScreen)) return;
+        if (!(ScreenUtil.current() instanceof TitleScreen)) return;
 
-        GuiGraphics ctx = event.getContext();
+        var ctx = event.getContext();
         float screenWidth = mc.getWindow().getGuiScaledWidth();
         float screenHeight = mc.getWindow().getGuiScaledHeight();
 
