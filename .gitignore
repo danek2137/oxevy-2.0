@@ -168,3 +168,4 @@ src/main/resources/disclose-version-*.js
 src/main/resources/index-*.css
 src/main/resources/favicon.svg
 src/main/resources/icons.svg
+!libs/local-maven/**
